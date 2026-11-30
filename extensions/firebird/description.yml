@@ -1,7 +1,7 @@
 extension:
   name: firebird
-  description: The first Firebird extension in the DuckDB Community Extensions registry. Federated read-only access to Firebird (3.0/4.0/5.0) databases from DuckDB, with projection + filter pushdown, INT128 / DECIMAL(38) / TIMESTAMP_TZ support, native ATTACH, and CHARACTER SET NONE handling (default win1252; strict / iso8859_1 / blob also available) with filter-pushdown correctness on transcoded columns.
-  version: 1.4.1
+  description: The first Firebird extension in the DuckDB Community Extensions registry. Federated access to Firebird (3.0/4.0/5.0) databases from DuckDB, read-only by default with opt-in writes (READ_WRITE ATTACH, firebird_execute, INSERT INTO), with projection + filter pushdown, INT128 / DECIMAL(38) / TIMESTAMP_TZ support, native ATTACH, and CHARACTER SET NONE handling (default win1252; strict / iso8859_1 / blob also available) with filter-pushdown correctness on transcoded columns.
+  version: 1.5.0
   language: C++
   build: cmake
   license: MIT
@@ -11,8 +11,9 @@ extension:
   # platform's default dynamic-loader search path (or via
   # DUCKDB_FIREBIRD_CLIENT_LIBRARY) when they first call a firebird_*
   # function. Vendored Firebird headers under
-  # third_party/firebird/include/ (Interbase Public License) cover the
-  # compile-time requirement.
+  # third_party/firebird/include/ (Interbase Public License) and the OO
+  # API headers under third_party/firebird-oo/include/ (Initial
+  # Developer's Public License) cover the compile-time requirement.
   maintainers:
     - flozer
   # WASM is still excluded because libfbclient depends on native
@@ -21,8 +22,10 @@ extension:
 
 repo:
   github: flozer/duckdb-firebird
-  # v1.4.1 (immutable commit pin)
-  ref: 33d66af2a247b1ac7e611733f231dafd7c8d81eb
+  # v1.5.0 (immutable commit pin)
+  ref: 1fe41cbf862ef438919a01d10eb45a4c016d432e
+  # v1.5.0 for the DuckDB v1.5.6 (variegata) build
+  variegata: 1fe41cbf862ef438919a01d10eb45a4c016d432e
 
 docs:
   hello_world: |
@@ -83,9 +86,17 @@ docs:
     - `firebird_attach_sql(conn[, schema])` — emits the DDL for a
       lightweight view-based attach when you don't want the full
       `StorageExtension` lifetime.
-    - `ATTACH 'firebird://…' AS fb (TYPE firebird)` — native read-only
-      catalog with `SELECT * FROM fb.main.TABLE`, federated joins,
-      `DESCRIBE`, case-insensitive lookup, and connection pooling.
+    - `ATTACH 'firebird://…' AS fb (TYPE firebird)` — native catalog,
+      read-only by default, with `SELECT * FROM fb.main.TABLE`, federated
+      joins, `DESCRIBE`, case-insensitive lookup, and connection pooling.
+    - Opt-in writes (v1.5.0): with `ATTACH ... (TYPE firebird, READ_WRITE)`,
+      `firebird_execute(alias, sql [, source := '<duckdb query>'])` runs a
+      Firebird statement once or once per row of a DuckDB query, and
+      `INSERT INTO fb.main.TABLE` inserts rows, both in the DuckDB
+      transaction (batched through `IBatch` on Firebird 4+ with
+      `firebird_write_batch_size`). `firebird_query(alias, sql)` runs a
+      Firebird `SELECT` as written, and an interrupted query cancels the
+      Firebird request it waits on.
     - `firebird_profile_table('fb.main.TABLE')` — v0.6 factual diagnostics
       for PKs, indexes, filter/watermark candidates, view risk, and
       recommended partitions.
