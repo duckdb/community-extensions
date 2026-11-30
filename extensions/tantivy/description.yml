@@ -1,7 +1,7 @@
 extension:
   name: tantivy
-  description: BM25 full-text search for DuckDB — tokenization, Snowball stemming and Chinese (jieba) segmentation via tantivy, persistent named indexes (v0.3.0), and dryrun-style pre-execution cost estimates (tantivy_stats, v0.4.0), through DuckDB's C Extension API (quack-rs), no Arrow IPC
-  version: 0.4.0
+  description: BM25 full-text search for DuckDB — tokenization, Snowball stemming and Chinese (jieba) segmentation via tantivy, persistent named indexes (v0.3.0), dryrun-style pre-execution cost estimates (tantivy_stats, v0.4.0), and a configurable indexing pool (writer_heap_mb / writer_threads, v0.4.3), through DuckDB's C Extension API (quack-rs), no Arrow IPC
+  version: 0.4.3
   language: Rust
   build: cargo
   license: MIT
@@ -12,8 +12,8 @@ extension:
 
 repo:
   github: alitrack/duckdb-tantivy
-  ref: 44d372ac762e17f8e7a9edaaa284a6f651771ef2
-  ref_next: 44d372ac762e17f8e7a9edaaa284a6f651771ef2
+  ref: 9fddf2f68147c9d2eb7df12455b66fa86cd80c00
+  ref_next: 9fddf2f68147c9d2eb7df12455b66fa86cd80c00
 
 docs:
   hello_world: |
