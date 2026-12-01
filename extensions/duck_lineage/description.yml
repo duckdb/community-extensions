@@ -6,6 +6,7 @@ extension:
   build: cmake
   license: MIT
   excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_mingw"
+  opt_in_platforms: "osx_amd64"
   vcpkg_commit: "84bab45d415d22042bd0b9081aea57f362da3f35"
   maintainers:
     - ilum-cloud
@@ -13,7 +14,7 @@ extension:
 
 repo:
   github: ilum-cloud/duck_lineage
-  ref: 471136ef5109b364d1c4d3638263960abe26d801
+  ref: 627bd34faed7e4dd57c69c4d94ef84edab2650aa
   variegata: d5ec5f21c72b755b3b0e3d6a7bfb634325d9c9b6
   andium: 98045876ee9f77b31dca907a5d481691661962af
 
