@@ -1,7 +1,7 @@
 extension:
   name: miniplot
   description: SQL-driven interactive charts, narrative HTML reports, and optional native PNG/PDF export
-  version: 0.0.6
+  version: 0.1.0
   language: C++
   build: cmake
   license: MIT
@@ -10,7 +10,7 @@ extension:
 
 repo:
   github: nkwork9999/miniplot
-  ref: 484d907e2f7654966c6319ae6c05d1b52d0cfce3
+  ref: 02bc00cc711745d8b6aa1c2aa8e03b2dc4138279
 
 docs:
   hello_world: |
@@ -70,3 +70,6 @@ docs:
     treemaps, revision comparison, and 3D point aggregation.
 
     [English project documentation](https://nkwork9999.github.io/miniplot/).
+
+    Version 0.1.0 adds 20 SQL functions for analytical charts from sql.
+    [SQL reference and examples](https://github.com/nkwork9999/miniplot/blob/02bc00cc711745d8b6aa1c2aa8e03b2dc4138279/docs/analytical_charts.md).
