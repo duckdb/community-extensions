@@ -1,0 +1,51 @@
+extension:
+  name: skein
+  description: Run one query across many DuckDB processes, straight over Parquet, CSV and Iceberg in object storage
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  # The node-to-node transport is written against POSIX sockets and poll(): no Windows, no WebAssembly.
+  excluded_platforms: "windows_amd64;windows_arm64;windows_amd64_mingw;wasm_mvp;wasm_eh;wasm_threads"
+  maintainers:
+    - fastio
+
+repo:
+  github: fastio/duckdb-skein
+  ref: 47e3db2f4170b0edb31cc6f85f7859acc3358aee
+
+docs:
+  hello_world: |
+    LOAD skein;
+
+    -- Two workers in this process stand in for the nodes of a cluster
+    SET skein_local_workers = 2;
+
+    COPY (SELECT range AS id, range % 100 AS k FROM range(1000000))
+    TO 'demo' (FORMAT parquet, PER_THREAD_OUTPUT, FILE_SIZE_BYTES '1MB');
+
+    -- The scan and a first phase of the aggregate run on the workers, which
+    -- exchange partial results by group; the answer is the same as without skein
+    SELECT k % 10 AS g, count(*), sum(id) FROM read_parquet('demo/*.parquet')
+    GROUP BY g ORDER BY g LIMIT 3;
+
+    -- Where the plan was cut, and why
+    SELECT kind, detail FROM skein_last_cuts();
+
+    -- On a cluster, every node runs DuckDB with skein, and a query may go to any of them
+    SET GLOBAL skein_cluster_nodes = '10.0.0.11:47800,10.0.0.12:47800,10.0.0.13:47800';
+  extended_description: |
+    skein makes DuckDB a distributed engine. It takes the plan DuckDB's optimizer produced, cuts it into stages
+    and runs them across a cluster of DuckDB processes: every node scans, filters, joins and aggregates its share
+    of the data, nodes exchange partial results with each other, and the answer comes back to the node that
+    received the query. There is no new engine, SQL dialect, coordinator or JVM, and the answers are DuckDB's.
+
+    Nodes are DuckDB processes with skein loaded, reached by clients over DuckDB's Quack protocol; they keep no
+    state between queries. Data is read straight from object storage: Iceberg tables, Parquet and CSV files.
+    `EXPLAIN` shows the stages and where they run; `skein_query_history()`, `skein_last_report()` and
+    `skein_last_cuts()` show what each node did and why part of a query stayed on one node.
+
+    skein is under active development and not ready for production: settings, the protocol between nodes and
+    its SQL functions can change from one version to the next. See the
+    [repository](https://github.com/fastio/duckdb-skein) for the architecture, a docker compose quick start
+    and the configuration.
