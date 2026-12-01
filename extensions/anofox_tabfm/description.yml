@@ -1,7 +1,7 @@
 extension:
   name: anofox_tabfm
-  description: Zero-shot tabular machine learning inside DuckDB — classification, regression, synthetic-data generation and imputation with real tabular foundation models (Mitra, TabDPT, TabPFN v2/2.5/2.6/3/3.5, TabICL, Orion-BiX/MSP, TabFM, LimiX-2M, Causilo, Nori, EXAONE Tabular, Kumo-Tabular) on ONNX Runtime, no training loop
-  version: '2026.11.01'
+  description: Zero-shot tabular machine learning inside DuckDB — classification, regression, synthetic-data generation and imputation with real tabular foundation models (Mitra, TabDPT, TabPFN v2/2.5/2.6/3/3.5, TabICL, Orion-BiX/MSP, TabFM, LimiX-2M, Causilo, Nori, EXAONE Tabular, Kumo-Tabular) on a built-in ggml engine (optional CUDA, ROCm and Apple MLX plugins), no training loop
+  version: '2026.12.01'
   language: C++
   build: cmake
   license: MIT
@@ -12,8 +12,8 @@ extension:
 
 repo:
   github: DataZooDE/anofox-tabfm
-  ref: ce58a780a42dab5ff852ffdf6bd40dfcf05572a7
-  variegata: ce58a780a42dab5ff852ffdf6bd40dfcf05572a7
+  ref: eb693e62e6ce71ff0a8e833b6b56322bd2c39e1b
+  variegata: eb693e62e6ce71ff0a8e833b6b56322bd2c39e1b
 
 docs:
   hello_world: |
