@@ -13,7 +13,7 @@ extension:
 
 repo:
   github: nkwork9999/duckSMILES
-  ref: fbf571c8e17a3c829ad7fc5ee3b263d17b116f4b
+  ref: 063c17faa97d55eea72602377e74e0599e9d66c7
 
 docs:
   hello_world: |
@@ -194,4 +194,4 @@ docs:
 
     Version 0.9.0 adds 20 functions for comparing binary fingerprints, working
     with mass tolerances and measuring peaks in a mass spectrum.
-    [SQL reference and examples](https://github.com/nkwork9999/duckSMILES/blob/fbf571c8e17a3c829ad7fc5ee3b263d17b116f4b/docs/fingerprint_spectra.md).
+    [SQL reference and examples](https://github.com/nkwork9999/duckSMILES/blob/063c17faa97d55eea72602377e74e0599e9d66c7/docs/fingerprint_spectra.md).
