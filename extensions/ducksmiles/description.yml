@@ -1,7 +1,7 @@
 extension:
   name: ducksmiles
   description: Cheminformatics and CPU numerical analytics for DuckDB - molecular formats, descriptors, fingerprints, similarity, regression, statistical inference, experimental design, time series, reliability and model evaluation from SQL
-  version: 0.8.2
+  version: 0.9.0
   language: C++
   build: cmake
   requires_toolchains: rust
@@ -13,7 +13,7 @@ extension:
 
 repo:
   github: nkwork9999/duckSMILES
-  ref: 0507f28beb620b545ce2cecb43c790dc63561a37
+  ref: fbf571c8e17a3c829ad7fc5ee3b263d17b116f4b
 
 docs:
   hello_world: |
@@ -188,3 +188,6 @@ docs:
     [Example and benchmark results](https://github.com/nkwork9999/duckSMILES#exact-molecular-similarity-search).
 
     [English project documentation](https://nkwork9999.github.io/duckSMILES/).
+
+    Version 0.9.0 adds 20 SQL functions for fingerprint and mass-spectrum sql.
+    [SQL reference and examples](https://github.com/nkwork9999/duckSMILES/blob/fbf571c8e17a3c829ad7fc5ee3b263d17b116f4b/docs/fingerprint_spectra.md).
