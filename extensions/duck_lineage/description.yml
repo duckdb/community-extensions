@@ -1,7 +1,7 @@
 extension:
   name: duck_lineage
   description: DuckLineage automatically captures data lineage from every DuckDB query and emits OpenLineage events.
-  version: 0.4.0
+  version: 0.4.1
   language: C++
   build: cmake
   license: MIT
@@ -14,7 +14,7 @@ extension:
 
 repo:
   github: ilum-cloud/duck_lineage
-  ref: 627bd34faed7e4dd57c69c4d94ef84edab2650aa
+  ref: c9d7d0c541074238997156322a464ad6e70d43b7
   variegata: d5ec5f21c72b755b3b0e3d6a7bfb634325d9c9b6
   andium: 98045876ee9f77b31dca907a5d481691661962af
 
