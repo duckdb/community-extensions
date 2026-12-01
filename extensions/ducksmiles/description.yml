@@ -1,7 +1,7 @@
 extension:
   name: ducksmiles
   description: Cheminformatics and CPU numerical analytics for DuckDB - molecular formats, descriptors, fingerprints, similarity, regression, statistical inference, experimental design, time series, reliability and model evaluation from SQL
-  version: 0.8.2
+  version: 0.9.0
   language: C++
   build: cmake
   requires_toolchains: rust
@@ -13,10 +13,13 @@ extension:
 
 repo:
   github: nkwork9999/duckSMILES
-  ref: 0507f28beb620b545ce2cecb43c790dc63561a37
+  ref: 063c17faa97d55eea72602377e74e0599e9d66c7
 
 docs:
   hello_world: |
+    -- Number of different bits between two binary fingerprints: 2
+    SELECT chem_fp_hamming(unhex('03'), unhex('06'));
+
     -- Davies HLB for n-butanol (manually assigned groups)
     SELECT chem_davies_hlb(MAP {'hydrocarbon': 4, 'free_hydroxyl': 1});
     -- 7.0
@@ -188,3 +191,7 @@ docs:
     [Example and benchmark results](https://github.com/nkwork9999/duckSMILES#exact-molecular-similarity-search).
 
     [English project documentation](https://nkwork9999.github.io/duckSMILES/).
+
+    Version 0.9.0 adds 20 functions for comparing binary fingerprints, working
+    with mass tolerances and measuring peaks in a mass spectrum.
+    [SQL reference and examples](https://github.com/nkwork9999/duckSMILES/blob/063c17faa97d55eea72602377e74e0599e9d66c7/docs/fingerprint_spectra.md).
