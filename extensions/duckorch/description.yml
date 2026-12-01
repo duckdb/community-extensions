@@ -149,5 +149,6 @@ docs:
 
     [English project documentation](https://nkwork9999.github.io/duck-orch/).
 
-    Version 0.4.0 adds 20 SQL functions for pipeline operations in sql.
+    Version 0.4.0 adds 20 SQL table functions for run history, task readiness,
+    partition coverage, freshness, check results and schema changes.
     [SQL reference and examples](https://github.com/nkwork9999/duck-orch/blob/9d3d69da9fd6845398e0260538d917bee08af64b/docs/run_insights.md).
