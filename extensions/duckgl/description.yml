@@ -1,7 +1,7 @@
 extension:
   name: duckgl
   description: DuckDB geospatial visualization with deck.gl and MapLibre
-  version: 0.2.0
+  version: 0.3.0
   language: C++
   build: cmake
   license: MIT
@@ -10,7 +10,7 @@ extension:
 
 repo:
   github: nkwork9999/duckgl
-  ref: 3802d97a9e49276ff45a244bd60c2b923f165050
+  ref: 6f05d44c805aaa6d83082f8ade9456c3d68c3683
 
 docs:
   hello_world: |
@@ -52,3 +52,6 @@ docs:
     versioned detail lookup, and exact counts of points within registered polygons.
 
     [English project documentation](https://nkwork9999.github.io/duckgl/).
+
+    Version 0.3.0 adds 20 SQL functions for map coordinates, tiles and tracks.
+    [SQL reference and examples](https://github.com/nkwork9999/duckgl/blob/6f05d44c805aaa6d83082f8ade9456c3d68c3683/docs/map_analysis.md).
