@@ -14,6 +14,9 @@ repo:
 
 docs:
   hello_world: |
+    -- Combine repeated defect categories and chart their cumulative share.
+    SELECT mp_pareto_html(['A', 'B', 'A'], [1, 1, 2], 'Defects');
+
     -- Pure HTML: no file writes or browser launch
     SELECT pie_chart_html(['A', 'B'], [1.0, 2.0], 'Shares');
 
@@ -71,5 +74,6 @@ docs:
 
     [English project documentation](https://nkwork9999.github.io/miniplot/).
 
-    Version 0.1.0 adds 20 SQL functions for analytical charts from sql.
+    Version 0.1.0 adds 20 chart functions, including Pareto, Gantt, Q-Q,
+    confusion matrix, rolling band and wind rose charts.
     [SQL reference and examples](https://github.com/nkwork9999/miniplot/blob/02bc00cc711745d8b6aa1c2aa8e03b2dc4138279/docs/analytical_charts.md).
