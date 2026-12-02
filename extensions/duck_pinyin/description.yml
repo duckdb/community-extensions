@@ -13,7 +13,7 @@ extension:
 
 repo:
   github: aiyou178/duck_pinyin
-  ref: b47bb7c6d57f701f4689bdf4ba960d4684e54511
+  ref: 93420684436b000218c6cfa8c20c711420f617d9
 
 docs:
   hello_world: |
@@ -38,5 +38,8 @@ docs:
     Extension code is MIT licensed. Embedded phrase dictionary data includes
     CC-BY-SA-4.0 material. Source attribution, pinned data manifests, and complete
     data license texts are included in the repository and release archives.
-    Qualified with DuckDB 2.0.0 and 2.0.1 on x86-64 and ARM64 for Linux, macOS
-    and Windows using the stable V1 C API entrypoint.
+    Community builds register English descriptions, parameter names and SQL
+    examples for each overload in duckdb_functions(), using the native API for
+    the matching DuckDB patch. The portable upstream v0.1.1 archives use the
+    stable V1 C API. The project tests DuckDB 2.0.0 and 2.0.1 on x86-64 and
+    ARM64 for Linux, macOS and Windows.
