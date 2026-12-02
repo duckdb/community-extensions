@@ -1,4 +1,4 @@
-# PDF 0.10.3: write_pdf, pdf_stamp and pdf_sign keep accented text and curly quotes; automatic OCR picks its DPI and can descreen; pdf_text ends lines with \n on Windows.
+# PDF 0.10.3: write_pdf, pdf_stamp and pdf_sign keep accented text and curly quotes; pdf_text defaults to the auto layout read_pdf uses; automatic OCR picks its DPI and can descreen.
 extension:
   name: pdf
   description: Read, OCR (Tesseract or Apple Vision), inspect, transform, and write PDFs in SQL
@@ -18,7 +18,7 @@ extension:
 
 repo:
   github: asubbarao/duckdb-pdf
-  ref: 919224b65a6a07901f5df40fe102bc9a39c46745
+  ref: f865cac96ad9c5f5c1eb8017f81461e36710a979
 
 docs:
   hello_world: |
