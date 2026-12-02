@@ -10,7 +10,7 @@ extension:
 
 repo:
   github: cwida/lpts
-  ref: 6845654b3ce21922f83f226937abd3aa9a790a70
+  ref: f49e1009f43227eee9d3adcab1ffa641456f509c
 
 docs:
   hello_world: |
