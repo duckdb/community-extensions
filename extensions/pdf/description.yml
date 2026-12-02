@@ -1,8 +1,8 @@
-# PDF 0.10.2: pages render in parallel; automatic OCR reads stamp-only text layers; build guard runs only in the local test run.
+# PDF 0.10.3: write_pdf, pdf_stamp and pdf_sign keep accented text and curly quotes; automatic OCR picks its DPI and can descreen; pdf_text ends lines with \n on Windows.
 extension:
   name: pdf
   description: Read, OCR (Tesseract or Apple Vision), inspect, transform, and write PDFs in SQL
-  version: 0.10.2
+  version: 0.10.3
   language: C++
   build: cmake
   license: GPL-2.0-or-later
@@ -18,7 +18,7 @@ extension:
 
 repo:
   github: asubbarao/duckdb-pdf
-  ref: cb9a28a93602d245475e6e6a2f4679a86da64385
+  ref: 919224b65a6a07901f5df40fe102bc9a39c46745
 
 docs:
   hello_world: |
