@@ -1,0 +1,138 @@
+extension:
+  name: openivm
+  description: Incremental materialized views for DuckDB and DuckLake
+  version: 0.1.0
+  language: C++
+  build: cmake
+  use_merged_vcpkg_manifest: true
+  license: MIT
+  maintainers:
+    - ila
+
+repo:
+  github: openivm/openivm
+  ref: 6631d7e115d67af1333f0de854aaaef81eba5b4b
+
+docs:
+  hello_world: |
+    CREATE TABLE parcels (hub VARCHAR, weight_kg INTEGER);
+    INSERT INTO parcels VALUES ('North', 4), ('North', 6), ('South', 3);
+
+    CREATE MATERIALIZED VIEW hub_totals AS
+      SELECT hub, count(*) AS parcels, sum(weight_kg) AS total_kg
+      FROM parcels
+      GROUP BY hub;
+
+    SELECT * FROM hub_totals ORDER BY hub;
+    -- ┌───────┬─────────┬──────────┐
+    -- │  hub  │ parcels │ total_kg │
+    -- ├───────┼─────────┼──────────┤
+    -- │ North │ 2       │ 10       │
+    -- │ South │ 1       │ 3        │
+    -- └───────┴─────────┴──────────┘
+
+    INSERT INTO parcels VALUES ('North', 2), ('West', 5);
+    PRAGMA refresh('hub_totals');
+
+    SELECT * FROM hub_totals ORDER BY hub;
+    -- ┌───────┬─────────┬──────────┐
+    -- │  hub  │ parcels │ total_kg │
+    -- ├───────┼─────────┼──────────┤
+    -- │ North │ 3       │ 12       │
+    -- │ South │ 1       │ 3        │
+    -- │ West  │ 1       │ 5        │
+    -- └───────┴─────────┴──────────┘
+
+  extended_description: |
+    Define materialized views in SQL, including joins, grouped aggregates, `DISTINCT`,
+    and `UNION ALL`. OpenIVM also supports many CTEs and window queries. It applies
+    source changes *incrementally* where it can and recomputes the view in full when
+    the query requires it. [Supported operators](https://github.com/openivm/openivm#supported-operators) ·
+    [Refresh strategies](https://github.com/openivm/openivm/blob/main/docs/refresh/refresh-strategies.md)
+
+    Use `PRAGMA refresh_pipeline` to refresh a set of views in dependency order, with
+    shared dependencies processed once. Set `openivm_cascade_refresh` to include
+    **upstream** views that feed your targets, **downstream** views that depend on them,
+    or **both**. OpenIVM uses DuckLake snapshots to track *source changes*.
+    [Pipeline refreshes](https://github.com/openivm/openivm/blob/main/docs/refresh/pipelines.md) ·
+    [DuckLake guide](https://github.com/openivm/openivm/blob/main/docs/ducklake.md)
+
+    OpenIVM's **background refresh daemon** (experimental feature) runs scheduled
+    refreshes while the database is open. Set a schedule with
+    `REFRESH EVERY '5 minutes'` in the view definition.
+    [Automatic refresh](https://github.com/openivm/openivm/blob/main/docs/refresh/automatic-refresh.md)
+
+    ### DuckLake Example
+
+    Store visits and their running totals in a local DuckLake. A late-arriving row
+    changes the running total for later dates in the same room.
+
+    ```sql
+    INSTALL ducklake;
+    LOAD ducklake;
+
+    ATTACH 'ducklake:openivm_demo.ducklake' AS lake
+      (DATA_PATH 'openivm_demo_data');
+
+    CREATE TABLE lake.main.visits (room VARCHAR, visit_date DATE, visitors INTEGER);
+    INSERT INTO lake.main.visits VALUES
+      ('East', DATE '2026-01-01', 12),
+      ('East', DATE '2026-01-03', 5),
+      ('West', DATE '2026-01-01', 8);
+
+    CREATE MATERIALIZED VIEW lake.main.room_running_totals AS
+      SELECT room, visit_date, visitors,
+             sum(visitors) OVER (
+               PARTITION BY room ORDER BY visit_date
+               ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+             ) AS running_total
+      FROM lake.main.visits;
+
+    SELECT * FROM lake.main.room_running_totals ORDER BY room, visit_date;
+    -- ┌──────┬────────────┬──────────┬───────────────┐
+    -- │ room │ visit_date │ visitors │ running_total │
+    -- ├──────┼────────────┼──────────┼───────────────┤
+    -- │ East │ 2026-01-01 │ 12       │ 12            │
+    -- │ East │ 2026-01-03 │ 5        │ 17            │
+    -- │ West │ 2026-01-01 │ 8        │ 8             │
+    -- └──────┴────────────┴──────────┴───────────────┘
+
+    INSERT INTO lake.main.visits VALUES ('East', DATE '2026-01-02', 4);
+    PRAGMA refresh('lake.main.room_running_totals');
+
+    SELECT * FROM lake.main.room_running_totals ORDER BY room, visit_date;
+    -- ┌──────┬────────────┬──────────┬───────────────┐
+    -- │ room │ visit_date │ visitors │ running_total │
+    -- ├──────┼────────────┼──────────┼───────────────┤
+    -- │ East │ 2026-01-01 │ 12       │ 12            │
+    -- │ East │ 2026-01-02 │ 4        │ 16            │
+    -- │ East │ 2026-01-03 │ 5        │ 21            │
+    -- │ West │ 2026-01-01 │ 8        │ 8             │
+    -- └──────┴────────────┴──────────┴───────────────┘
+    ```
+
+    ### Inspect the generated SQL
+
+    OpenIVM generates SQL so you can inspect the refresh logic, run it from a
+    client or on a server, and adapt it to other SQL dialects.
+
+    SQL file export is off by default. Run this in the same session as the first
+    example to save the refresh SQL in the current working directory.
+
+    ```sql
+    SET openivm_files_path = '.';
+
+    -- Add a change for the refresh to apply.
+    INSERT INTO parcels VALUES ('South', 4);
+    PRAGMA refresh('hub_totals');
+
+    -- Show the exact paths and which files exist.
+    PRAGMA openivm_files('hub_totals');
+    ```
+
+    Look for the refresh file `openivm_upsert_queries_{view_key}.sql` in the output.
+
+    See the [OpenIVM documentation](https://openivm.org/) for more examples and
+    [performance optimizations](https://github.com/openivm/openivm/tree/main/docs/optimizations).
+    Questions and feature requests are welcome in
+    the [OpenIVM issue tracker](https://github.com/openivm/openivm/issues).
