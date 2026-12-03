@@ -11,7 +11,7 @@ extension:
 
 repo:
   github: openivm/openivm
-  ref: 13e0a74aa165a90096da5ffbe09b32bb18f54741
+  ref: 42f8eb08a1aa49b431af3055ab96e5418a153d97
 
 docs:
   hello_world: |
