@@ -1,18 +1,19 @@
 extension:
   name: duck_pinyin
   description: Chinese pinyin conversion, polyphonic phrase disambiguation, and ordered pinyin matching
-  version: "0.1"
+  version: "0.1.1"
   language: Rust
   build: cargo
   license: MIT AND CC-BY-SA-4.0
   maintainers:
     - DeoLeung
   requires_toolchains: "rust;python3"
-  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_mingw;windows_amd64_rtools;linux_amd64_musl;linux_arm64_musl;osx_amd64;windows_arm64"
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_mingw;windows_amd64_rtools;linux_amd64_musl;linux_arm64_musl"
+  opt_in_platforms: "osx_amd64;windows_arm64"
 
 repo:
   github: aiyou178/duck_pinyin
-  ref: 3f92fbd1a11c5e321a681c05e7343892e3dc24ed
+  ref: 1c30ee8bcbbbdf4d5e2b8d7332c9146807061075
 
 docs:
   hello_world: |
@@ -37,4 +38,8 @@ docs:
     Extension code is MIT licensed. Embedded phrase dictionary data includes
     CC-BY-SA-4.0 material. Source attribution, pinned data manifests, and complete
     data license texts are included in the repository and release archives.
-    Qualified with DuckDB 2.0.0 using the legacy V1 C API entrypoint.
+    Community builds register English descriptions, parameter names and SQL
+    examples for each overload in duckdb_functions(), using the native API for
+    the matching DuckDB patch. The portable upstream v0.1.1 archives use the
+    stable V1 C API. The project tests DuckDB 2.0.0 and 2.0.1 on x86-64 and
+    ARM64 for Linux, macOS and Windows.
