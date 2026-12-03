@@ -1,17 +1,20 @@
 extension:
   name: anofox_ml
-  version: 0.3.0
-  description: Machine learning in SQL - 196 scikit-learn-compatible estimators (trees, boosting, linear models, GLMs, SVMs, kNN, naive Bayes, MLPs, clustering, decomposition, preprocessing, text vectorizers, meta-estimators, conformal prediction), fitted per group with an aggregate and stored as BLOBs, plus metrics, cross-validation, tuning and drift detection.
+  version: 0.5.0
+  description: Machine learning in SQL - 217 scikit-learn-compatible estimators (trees, boosting, linear models, GLMs, SVMs, kNN, naive Bayes, MLPs, clustering, decomposition, preprocessing, text vectorizers, meta-estimators, conformal prediction), fitted per group with an aggregate and stored as BLOBs, plus metrics, cross-validation, tuning and drift detection.
   language: C++
   build: cmake
   license: BSL 1.1
+  # wasm_threads: DuckDB 2.0's toolchain links it with shared memory, which Rust's prebuilt std
+  # can't join; no wasm_threads extension loads in DuckDB-Wasm at the moment anyway.
+  excluded_platforms: "wasm_threads"
   requires_toolchains: rust
   maintainers:
     - sipemu
 repo:
   github: DataZooDE/anofox-ml
-  ref: 7dbc531a2fd0ca7a869fedfebc08f8016fb10554
-  variegata: 7dbc531a2fd0ca7a869fedfebc08f8016fb10554
+  ref: c39174ebca3537f94789078b05f04c06e505b8a5
+  variegata: c39174ebca3537f94789078b05f04c06e505b8a5
 docs:
   hello_world: |
     CREATE TABLE train AS
@@ -26,9 +29,12 @@ docs:
     FROM models;
   extended_description: |
     anofox_ml brings the anofox-ml Rust library into SQL. `ml_fit_agg(kind, y, x [, params])` fits any of
-    188 estimators (see `ml_estimators()`), one model per `GROUP BY` group in parallel; the result is a
+    217 estimators (see `ml_estimators()`), one model per `GROUP BY` group in parallel; the result is a
     versioned, compressed BLOB you can keep in a table or Parquet file and use with `ml_predict`,
     `ml_predict_proba`, `ml_transform`, `ml_predict_interval` and the other model functions in any later query.
     It also has metric aggregates, cross-validation splitters, grid / random / halving search
     (`ml_tune_agg`), permutation importance, recursive feature elimination and drift detection.
+    Learning and validation curves, nested CV, permutation tests and bootstrap (.632+, optimism-corrected)
+    validation, confusion matrices and ROC / PR curves, CatBoost text and embedding features, clustering on
+    precomputed distances, and model export / import as plain anofox-ml bytes.
     Documentation: https://github.com/DataZooDE/anofox-ml
