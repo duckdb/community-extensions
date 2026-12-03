@@ -24,8 +24,9 @@ docs:
     from SQL. It supports OpenAI Decisions (the default, `gpt-6-luna`),
     TypeSafe Jev, and Cloudflare Clef (Workers AI) with the same functions:
     boolean predicates, probabilities, categorical choices, rubric scores, and
-    several questions at once, returned as a STRUCT with one field per question. `SELECT * FROM decision_providers()`
-    lists the providers, models, and credential names.
+    several questions at once, returned as a STRUCT with one field per
+    question. `SELECT * FROM decision_providers()` lists the providers, models,
+    and credential names.
     Typed functions batch 20 rows per request by default; set
     `decisions_batch_size = 1` for independent row evaluation. Identical rows
     in a chunk are sent once, and requests run 4 at a time by default
