@@ -1,7 +1,7 @@
 extension:
   name: lpts
   description: Optimized-plan inspection and cross-system SQL transpilation
-  version: 1.2.0
+  version: 1.2.1
   language: C++
   build: cmake
   license: MIT
@@ -10,7 +10,7 @@ extension:
 
 repo:
   github: cwida/lpts
-  ref: 0fb8c352536bf4de390b093d048aa43ffaa90ac3
+  ref: 536f13ea468c072de82edf819376ccc60aa34f97
 
 docs:
   hello_world: |
