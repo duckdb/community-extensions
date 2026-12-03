@@ -1,7 +1,7 @@
 extension:
   name: anofox_tabfm
-  description: Zero-shot tabular machine learning inside DuckDB — classification, regression, synthetic-data generation and imputation with real tabular foundation models (Mitra, TabDPT, TabPFN v2/2.5/2.6/3/3.5, TabICL, Orion-BiX/MSP, TabFM, LimiX-2M, Causilo, Nori, EXAONE Tabular, Kumo-Tabular) on ONNX Runtime, no training loop
-  version: '2026.11.01'
+  description: Zero-shot tabular machine learning inside DuckDB — classification, regression, synthetic-data generation and imputation with real tabular foundation models (Mitra, TabDPT, TabPFN v2/2.5/2.6/3/3.5, TabICL, Orion-BiX/MSP, TabFM, LimiX-2/2M, Causilo, Nori, Inpriora, EXAONE Tabular, Kumo-Tabular) on a built-in ggml engine (optional CUDA, ROCm and Apple MLX plugins), no training loop
+  version: '2026.12.05'
   language: C++
   build: cmake
   license: MIT
@@ -12,8 +12,8 @@ extension:
 
 repo:
   github: DataZooDE/anofox-tabfm
-  ref: ce58a780a42dab5ff852ffdf6bd40dfcf05572a7
-  variegata: ce58a780a42dab5ff852ffdf6bd40dfcf05572a7
+  ref: 4df1dc74543ff2f1682cdcc14698e98447fae98c
+  variegata: 4df1dc74543ff2f1682cdcc14698e98447fae98c
 
 docs:
   hello_world: |
@@ -46,31 +46,30 @@ docs:
     MLOps: the model reads your labelled rows as context and predicts the rest.
 
     ### Built-in models
-    Eleven models ship in the extension and are selected with `model :=` (or a
-    `SET anofox_tabfm_default_model` once per session). The catalog covers the
-    entire top five of the [TabArena](https://huggingface.co/spaces/TabArena/leaderboard)
-    v0.1.4 leaderboard.
+    27 models ship in the extension and are selected with `model :=` (or a
+    `SET anofox_tabfm_default_model` once per session).
 
     Commercially usable:
 
-    - **mitra** — AWS AutoGluon (Apache-2.0), no license gate, ~300 MB. A great default.
-    - **tabdpt** — Layer 6 AI (Apache-2.0), no license gate. Classification and
-      regression from one checkpoint; needs no weight conversion step.
-    - **tabpfn-v2** — Prior Labs (Apache-2.0, attribution).
+    - **mitra**, **mitra-v2** — AWS AutoGluon (Apache-2.0). `mitra` (~300 MB) is a great default.
+    - **tabdpt**, **tabdpt-v1-3** — Layer 6 AI (Apache-2.0).
     - **tabicl-v2** — Inria (BSD-3-Clause).
-    - **orion-bix** — Lexsi Labs (MIT), no license gate. Classification only.
-    - **orion-msp** — Lexsi Labs (MIT), no license gate. Classification only.
+    - **inpriora** — Ant Group (Apache-2.0).
+    - **kumo-tabular-small**, **-medium**, **-large** — NVIDIA (OpenMDW-1.1).
+    - **nori-30m**, **nori-1-5** — Synthefy (Apache-2.0). Regression only.
+    - **orion-bix**, **orion-msp** — Lexsi Labs (MIT). Classification only.
+    - **tabpfn-v2** — Prior Labs (Apache-2.0, attribution).
+    - **limix-2m** — StableAI (Apache-2.0 plus attribution: "Built with StableAI LimiX").
 
-    **Non-commercial** — the weights and their outputs may not be used for
-    commercial or production purposes:
+    **Non-commercial** — check each license for what it allows:
 
-    - **tabpfn-v2-5** — Prior Labs TabPFN 2.5.
-    - **tabpfn-v2-5-real** — RealTabPFN 2.5, the same architecture continued
-      pre-trained on real tabular data.
-    - **tabpfn-v2-6** — Prior Labs TabPFN 2.6. Handles up to 50k rows / 2000 features.
-    - **tabpfn-v3** — Prior Labs TabPFN 3. Testing, evaluation and internal
-      benchmarking only.
-    - **tabfm-v1** — Google TabFM (gated; ~6.6 GB).
+    - **tabpfn-v2-5**, **tabpfn-v2-5-real**, **tabpfn-v2-6**, **tabpfn-v3**, **tabpfn-v3-5**,
+      **tabpfn-v3-5-fast** — Prior Labs.
+    - **causilo**, **causilo-1-5** — Nums AI.
+    - **limix-2** — StableAI (no commercial use of the model or its outputs, internal business
+      use included). Built with StableAI LimiX.
+    - **exaone-tabular** — LG AI Research.
+    - **tabfm-v1** (~6.6 GB), **tabfm-v1-1** — Google.
 
     `SELECT model, license, commercial FROM tabfm_list_models()` reports each
     model's license and whether it is commercially usable — worth checking
@@ -128,10 +127,9 @@ docs:
     differential-privacy mechanism.
 
     ### Inference
-    Runs on [ONNX Runtime](https://onnxruntime.ai/), statically linked into the
-    extension (CPU execution provider). CUDA and ROCm/MIGraphX flavors exist in
-    the source tree for self-builds; this community build ships the portable CPU
-    flavor.
+    Runs on a built-in [ggml](https://github.com/ggml-org/ggml) engine on the CPU. CUDA, ROCm and
+    Apple MLX are optional plugins that `CALL tabfm_accelerate()` downloads at run time; nothing in the
+    extension links a GPU library.
 
     ### Surface
     - `tabfm_classify` / `tabfm_regress` — zero-shot predict (a single table with
@@ -142,7 +140,7 @@ docs:
     - `tabfm_register_model` / `tabfm_unregister_model` — pure-SQL model registration
     - `tabfm_download` / `tabfm_models` / `tabfm_list_models` / `tabfm_load` /
       `tabfm_unload` / `tabfm_remove` — all accept `model :=`
-    - `tabfm_devices` — discover CPU/GPU execution providers
+    - `tabfm_devices` — list the CPU and GPUs found
     - `SET anofox_tabfm_*` settings (default model, license gate, cache dir,
       threads, device, tracing)
 
