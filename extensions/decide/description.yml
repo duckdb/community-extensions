@@ -1,7 +1,7 @@
 extension:
   name: decide
   description: Filter, classify, and score text with OpenAI Decisions, TypeSafe Jev, or Cloudflare Clef
-  version: 0.2.2
+  version: 0.3.0
   language: C++
   build: cmake
   license: MIT
@@ -10,8 +10,8 @@ extension:
     - gzheng92
 repo:
   github: gzheng92/duckdb-decide
-  # Validated DuckDB 2.0.0 source revision: the v0.2.2 release commit.
-  ref: 03e8fe1da3153f9eb3cac2eb692fc876d2bdf08e
+  # Validated DuckDB 2.0.0 source revision: the v0.3.0 release commit.
+  ref: 02b348c935229e5bfd785879b6d503791137541e
 docs:
   hello_world: |
     -- OpenAI example; use your own API key.
@@ -24,7 +24,7 @@ docs:
     from SQL. It supports OpenAI Decisions (the default, `gpt-6-luna`),
     TypeSafe Jev, and Cloudflare Clef (Workers AI) with the same functions:
     boolean predicates, probabilities, categorical choices, rubric scores, and
-    explicit multi-question JSON answers. `SELECT * FROM decision_providers()`
+    several questions at once, returned as a STRUCT with one field per question. `SELECT * FROM decision_providers()`
     lists the providers, models, and credential names.
     Typed functions batch 20 rows per request by default; set
     `decisions_batch_size = 1` for independent row evaluation. Identical rows
@@ -40,6 +40,18 @@ docs:
     FROM (SELECT decision_choice_detail('I was charged twice.', 'Which team?',
                                         ['support', 'billing', 'shipping']) AS d);
     ```
+
+    `decision_answers_detail` does the same for several questions at once.
+    `decision_dry_run(query)` reports what a query would send without sending
+    anything, and estimates the cost when given a token price. With
+    `SET decisions_on_error = 'null'`, a failed row becomes NULL instead of
+    failing the query, and `decision_errors()` lists why each row failed. The
+    `decision_eval_binary`, `decision_eval_choice`, and `decision_eval_score`
+    aggregates compare answers with your own labels (agreement, kappa,
+    precision and recall, and a best threshold).
+
+    Upgrading from 0.2: `decision_answers` now returns a STRUCT instead of JSON
+    text, so read `decision_answers(x, q).route` rather than `->>` paths.
 
     Non-NULL inputs and instructions are sent to the selected provider and can
     incur API charges.
