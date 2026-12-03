@@ -13,7 +13,7 @@ extension:
 
 repo:
   github: robert-guangzhou/duckdb-nats-rw
-  ref: e6d316cc3749fa53d9dd3b768826a1a4d33dd132
+  ref: 8bbf2c96d0ebd21e91e371d387fc628ba27ca367
 
 docs:
   hello_world: |
