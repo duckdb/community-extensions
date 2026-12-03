@@ -1,7 +1,7 @@
 extension:
   name: anofox_decide
-  description: Natural-language decisions on your data inside DuckDB — yes/no probabilities, one-of-N choices and ordinal scores with the answer sets written in the query, from hosted (TypeSafe Jev, Liquid AI D1, Cloudflare Clef, OpenAI Decisions, Gemini Decisions), local-server and in-process ONNX decision models, plus calibration metrics
-  version: '2026.11.24'
+  description: Natural-language decisions on your data inside DuckDB — yes/no probabilities, one-of-N choices and ordinal scores with the answer sets written in the query, from hosted (TypeSafe Jev, Liquid AI D1, Cloudflare Clef, OpenAI Decisions, Gemini Decisions), local-server and in-process decision models (built-in ggml engine), plus calibration metrics
+  version: '2026.12.04'
   language: C++
   build: cmake
   license: MIT
@@ -12,8 +12,8 @@ extension:
 
 repo:
   github: DataZooDE/anofox-decide
-  ref: b3a4fa32ca03511ac1d8a77e88262569cefe02e3
-  variegata: b3a4fa32ca03511ac1d8a77e88262569cefe02e3
+  ref: cc4c03e4f9882bc09a1ef8083e2b7a9c318b498a
+  variegata: cc4c03e4f9882bc09a1ef8083e2b7a9c318b498a
 
 docs:
   hello_world: |
@@ -24,8 +24,8 @@ docs:
     -- Real answers: register a hosted model, opt in to remote calls, and ask.
     -- (export LIQUID_API_KEY=... before starting DuckDB; a DuckDB secret overrides it)
     SET anofox_decide_allow_remote = true;                 -- your text goes to the provider
-    SELECT decide_register_model('d1', 'liquid');
-    SET anofox_decide_model = 'd1';
+    SELECT decide_register_model('d1.2', 'liquid');
+    SET anofox_decide_model = 'd1.2';
 
     SELECT id,
            decide_probability(text, 'A refund is requested.')                                    AS p_refund,
@@ -61,14 +61,15 @@ docs:
     One interface, several models, comparable in a single query:
 
     - **Hosted:** TypeSafe **Jev** (`typesafe`), Liquid AI **D1** (`liquid`) and Cloudflare **Clef** /
-      **Clef-flash** (`cloudflare`, on Workers AI), OpenAI **gpt-6-luna** (`openai`, the Decisions API)
-      and Google **gemini-decision-1** (`gemini`, Gemini Decisions); a refusal comes back as NULL. Calls send the text you
+      **Clef-flash** / **Clef-omni** (`cloudflare`, on Workers AI), OpenAI **gpt-6-luna** (`openai`, the Decisions API),
+      Google **gemini-decision-1** (`gemini`, Gemini Decisions) and a **Microsoft Decision** deployment in your own
+      Foundry resource (`microsoft`); a refusal comes back as NULL. Calls send the text you
       score to the provider, so they sit behind an explicit opt-in (`anofox_decide_allow_remote`),
       off by default.
     - **Local servers:** [strands-decider](https://github.com/strands-labs/strands-decider)
       (`strands`, keyless, on loopback), Kev, or any System One compatible endpoint (`systemone`).
-    - **In-process and offline:** **Laya** (multilingual or typed-decisions) and **Julia-1** on ONNX Runtime
-      (`local`). `CALL decide_download('laya-multilingual')` fetches the upstream weights from Hugging
+    - **In-process and offline:** **Laya** (multilingual or typed-decisions) and **Julia-1** / **Julia-1.5** / **Julia-2** on a built-in
+      ggml engine (`local`), optionally on a GPU. `CALL decide_download('laya-multilingual')` fetches the upstream weights from Hugging
       Face once (about 0.7 GB, pinned and SHA-256 verified); after that it runs inside DuckDB with no
       Python and no network. Over-long text raises an error instead of being cut silently
       (`decide_token_count` shows what fits).
