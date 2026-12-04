@@ -1,7 +1,7 @@
 extension:
   name: oxedi
   description: Read X12 EDI 835 remittance files as tables, losslessly, and write tables back into an 835
-  version: 0.3.0
+  version: 0.3.1
   language: Rust
   build: cargo
   license: MIT
@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: javillegasna/oxedi
-  ref: 483a90efa636f2b574a10402d2c257df4b3b02cb
+  ref: 55d281b136b8c49ad69536ac5c2512076f87933c
 
 docs:
   extended_description: |
