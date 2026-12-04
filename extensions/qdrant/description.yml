@@ -1,0 +1,59 @@
+extension:
+  name: qdrant
+  description: Search Qdrant collections from DuckDB with SQL. Vector, BM25 keyword and hybrid search, filters pushed down to Qdrant, results joinable with any table.
+  version: 0.2.0
+  language: C++
+  build: cmake
+  license: MIT
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_mingw"
+  maintainers:
+    - hayssams
+
+repo:
+  github: starlake-ai/duckdb-qdrant
+  ref: 1bd528b9197e1d3d0d36a7f4c9e309c0c83c16b0
+
+docs:
+  hello_world: |
+    -- Keep the Qdrant API key in a DuckDB secret
+    CREATE SECRET qdrant (TYPE qdrant, API_KEY 'your-qdrant-api-key');
+
+    -- Attach a collection, declaring the payload fields to read as columns and the BM25 index to search
+    ATTACH 'qdrant:docs' AS kb (TYPE qdrant, SECRET qdrant, READ_ONLY, CONFIG '{
+      "endpoint": "https://your-qdrant-host:6333",
+      "apiKeySecret": "QDRANT_API_KEY",
+      "guarantee": "filtered_retrieval",
+      "collections": [{
+        "schema": "main", "table": "docs", "collection": "my_documents",
+        "generation": 1, "schemaVersion": 1,
+        "fields": [
+          {"name": "doc_id", "path": "doc_id", "type": "VARCHAR", "required": true},
+          {"name": "title",  "path": "title",  "type": "VARCHAR", "required": false},
+          {"name": "body",   "path": "body",   "type": "VARCHAR", "required": false}
+        ],
+        "vectors": [],
+        "sparseVectors": [{"name": "body_en", "model": "qdrant/bm25", "dependsOn": ["body"]}]
+      }]
+    }');
+
+    -- The five most relevant documents, joined with data that lives outside Qdrant
+    SELECT d.title, d._qdrant_score, o.team
+    FROM qdrant_search('kb.main.docs', query := qdrant_bm25('body_en', 'refund policy'), k := 5) AS d
+    JOIN read_parquet('owners.parquet') AS o USING (doc_id)
+    ORDER BY d._qdrant_score DESC;
+  extended_description: |
+    The qdrant extension reads Qdrant collections as DuckDB tables and adds `qdrant_search`, which returns the top k points
+    of a collection as rows you can join, filter and aggregate like any other table.
+
+    - Dense search with `qdrant_dense`, keyword search with Qdrant's server-side BM25 through `qdrant_bm25`,
+      and hybrid search with reciprocal rank fusion through `qdrant_rrf`.
+    - `filter_sql` runs inside Qdrant, so filtering happens before ranking.
+    - Per-index BM25 options, so collections indexed in French, English or other languages can be searched together.
+    - Read-only, TLS verified on every https endpoint, API keys kept in DuckDB secrets, an optional endpoint
+      allowlist and forward proxy.
+
+    Built by Starlake, and also the search engine inside QoD (Quack on Demand). A community extension, not
+    affiliated with or endorsed by Qdrant.
+
+    Documentation: https://starlake-ai.github.io/duckdb-qdrant/ and the
+    [reference](https://github.com/starlake-ai/duckdb-qdrant/blob/main/docs/REFERENCE.md).
