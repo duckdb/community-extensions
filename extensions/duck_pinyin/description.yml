@@ -13,7 +13,7 @@ extension:
 
 repo:
   github: aiyou178/duck_pinyin
-  ref: 7f60b4c154ca642cb4f0fdfbddb00d6a0a5c694b
+  ref: 4a84d724cb66c7634b1bb0cf345d47ac17c3ce3b
 
 docs:
   hello_world: |
