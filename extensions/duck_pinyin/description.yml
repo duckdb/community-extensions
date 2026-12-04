@@ -8,12 +8,12 @@ extension:
   maintainers:
     - DeoLeung
   requires_toolchains: "rust;python3"
-  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_mingw;windows_amd64_rtools;linux_amd64_musl;linux_arm64_musl"
+  excluded_platforms: "wasm_mvp;windows_amd64_mingw;windows_amd64_rtools;linux_amd64_musl;linux_arm64_musl"
   opt_in_platforms: "osx_amd64;windows_arm64"
 
 repo:
   github: aiyou178/duck_pinyin
-  ref: 1c30ee8bcbbbdf4d5e2b8d7332c9146807061075
+  ref: 7f60b4c154ca642cb4f0fdfbddb00d6a0a5c694b
 
 docs:
   hello_world: |
@@ -42,4 +42,5 @@ docs:
     examples for each overload in duckdb_functions(), using the native API for
     the matching DuckDB patch. The portable upstream v0.1.1 archives use the
     stable V1 C API. The project tests DuckDB 2.0.0 and 2.0.1 on x86-64 and
-    ARM64 for Linux, macOS and Windows.
+    ARM64 for Linux, macOS and Windows. Both engine versions are also tested
+    in Chromium on the wasm_eh and wasm_threads DuckDB-Wasm bundles.
