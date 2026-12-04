@@ -1,7 +1,7 @@
 extension:
   name: hudi
   description: Query Apache Hudi COW and MOR tables directly in DuckDB — full scans, time-travel (as_of), incremental windows, and table metadata — powered by the Rust hudi-rs kernel.
-  version: 0.3.1
+  version: 0.4.0
   language: Rust
   build: cmake
   license: MIT
@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: alitrack/duckdb-hudi
-  ref: bdd19db0e383eda79bff42b11bc21bc5b5835a52
+  ref: 187daca71311673b855611902fd2bd4bd243e410
   variegata: c15d5e6c4960ba429d804653da60834cff2fbfb8
 
 docs:
