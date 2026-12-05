@@ -13,7 +13,7 @@ extension:
 
 repo:
   github: nkwork9999/duckSMILES
-  ref: 8ef356bfd124b82cb3393a1252d469a150c53b24
+  ref: b4681a561c522cfa0b6921de66e56eb48b7e2372
 
 docs:
   hello_world: |
@@ -201,4 +201,4 @@ docs:
     all views and each scatter plot has an independent linear fit. The report
     includes line plots, histograms, grouped box plots, group means and density
     heatmaps linked by observation ID.
-    [SQL example and report format](https://github.com/nkwork9999/duckSMILES/blob/8ef356bfd124b82cb3393a1252d469a150c53b24/docs/linked_charts.md).
+    [SQL example and report format](https://github.com/nkwork9999/duckSMILES/blob/b4681a561c522cfa0b6921de66e56eb48b7e2372/docs/linked_charts.md).
