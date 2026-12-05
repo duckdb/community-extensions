@@ -1,0 +1,63 @@
+extension:
+  name: opendata
+  description: Public data sources (APIs, GeoParquet files, ArcGIS services) as table functions, compiled from tested declarative recipes.
+  version: 0.1.2 # x-release-please-version
+  language: C++
+  build: cmake
+  license: MIT
+  maintainers:
+    - am2222
+
+repo:
+  github: am2222/duckdb-opendata
+  # community-extensions builds `ref` against DuckDB v2.0. It is a placeholder:
+  # release-please.yml stamps it with the release SHA on its way to community-extensions.
+  ref: adf4d08ded6673577b864fe9a0c3631017504cc8
+
+docs:
+  hello_world: |
+    INSTALL opendata FROM community;
+    LOAD opendata;
+
+    -- every function, how to call it, its license and attribution
+    FROM opendata_catalog();
+
+    -- arguments (with limits) and columns of one function
+    FROM opendata_describe('hifld_hospitals');
+
+    -- hospitals in a bounding box (west,south,east,north), from GeoParquet on Source Cooperative
+    SELECT count(*) AS hospitals, max(BEDS) AS most_beds
+    FROM hifld_hospitals('-90.4,32.2,-90.0,32.5');
+    -- → 16, 1479.0
+
+    -- a paged JSON API: required arguments are positional, optional ones named
+    SELECT count(*) AS quakes, max(mag)
+    FROM usgs_earthquakes('2024-01-01', endtime := '2024-01-08', minmagnitude := 5);
+    -- → 33, 7.5
+
+    -- results have GEOMETRY columns (EPSG:4326): join sources with the spatial extension
+    LOAD spatial;
+    SELECT t.NAME AS tract, h.NAME AS hospital
+    FROM hifld_hospitals('-90.25,32.28,-90.15,32.36') h
+    JOIN census_tracts('-90.25,32.28,-90.15,32.36') t ON ST_Intersects(h.geometry, t.geometry);
+  extended_description: |
+    `opendata` turns public data sources into DuckDB table functions. Each source is a **recipe** in a
+    standard format, compiled into a table macro and tested against the live source every night:
+
+    - **API recipes** are [Airbyte declarative manifests](https://docs.airbyte.com/platform/connector-development/config-based/understanding-the-yaml-file/reference):
+      paging, query parameters and error bodies are handled for you.
+    - **File recipes** are [Frictionless Data Packages](https://datapackage.org/) of Parquet or CSV files read
+      over https; a bbox argument is pushed into the Parquet reader.
+    - **ArcGIS recipes** are generated from a MapServer/FeatureServer, one function per layer, and refreshed weekly.
+
+    Arguments are sent to the source; SQL `WHERE`, joins and spatial functions work on the result.
+    Failures are loud: an HTTP error or an API's error body raises an error, never an empty table.
+
+    Full documentation and the catalog of sources: **https://am2222.github.io/duckdb-opendata/**
+
+    **Core functions**
+
+    - `opendata_catalog()` — every function with its usage, license and attribution
+    - `opendata_describe(fn)` — arguments (limits, examples) and columns of one function
+    - `opendata_http_get(url)` — a GET through DuckDB's HTTP stack, returning `STRUCT(status, reason, body)`;
+      retries error bodies that ask to come back later (ArcGIS's `{"error": {"code": 429}}`)
