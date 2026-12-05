@@ -11,7 +11,7 @@ extension:
 
 repo:
   github: YimingQiao/duckdb-tencentcloud
-  ref: 0963f4c4e9ea9db9c2069973a0b3204863f5ca2b
+  ref: d06362dc81233940dfc7997a7ee85059c3db33f8
 
 docs:
   hello_world: |
