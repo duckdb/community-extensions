@@ -1,22 +1,36 @@
 extension:
   name: polyglot
-  description: Transpile SQL from 34 different dialects into DuckDB SQL
-  version: 0.5.0
-  language: Rust
-  build: cargo
+  description: Run and transpile SQL from 34 different dialects in DuckDB
+  version: 0.7.0
+  language: C++ & Rust
+  build: cmake
   license: MIT
   excluded_platforms: "wasm_threads;linux_amd64_musl;windows_arm64;windows_amd64_mingw;osx_amd64"
-  requires_toolchains: "rust;python3"
+  requires_toolchains: "rust"
   maintainers:
     - tobilg
 
 repo:
   github: tobilg/duckdb-polyglot
-  ref: c28271ebf05cc1d7939b12039d14bf6421f42c0a
+  ref: e00515cad13493ef557cb0a1038cde7683291fe5
   variegata: 8f1666dd9c1761c368f45acc5dfc48c7e54539d9
 
 docs:
   hello_world: |
+    -- Let this connection speak T-SQL (submit each statement on its own)
+    D SET SESSION allow_parser_override_extension = 'strict';
+    D SET SESSION polyglot_input_dialect = 'tsql';
+    D SELECT TOP 2 n FROM (VALUES (3), (1), (2)) AS t(n) ORDER BY n;
+    ┌───────┐
+    │   n   │
+    │ int32 │
+    ├───────┤
+    │     1 │
+    │     2 │
+    └───────┘
+    -- Back to DuckDB SQL
+    D RESET polyglot_input_dialect;
+
     -- Transpile a PostgreSQL query to DuckDB SQL
     D SELECT polyglot_transpile('SELECT NOW()', 'postgresql');
     ┌──────────────────────────────────────────────────┐
@@ -97,6 +111,45 @@ docs:
 
   extended_description: |
     The polyglot extension enables SQL transpilation from 34 different SQL dialects into DuckDB-compatible SQL, powered by the `polyglot-sql` crate. It can transpile, validate, parse, optimize, and execute SQL queries, as well as trace column lineage and diff SQL statements.
+
+    ## Input dialects
+
+    A connection can select the SQL dialect it speaks. From then on it submits ordinary T-SQL, MySQL, PostgreSQL, BigQuery, ... statements through its existing DuckDB client (CLI, Python, JDBC, ...), and DuckDB executes them in the same session and transaction. Loading the extension alone changes nothing: translation starts only when a connection selects a dialect, and applies to that connection only.
+
+    ```sql
+    LOAD polyglot;
+    SET SESSION allow_parser_override_extension = 'strict';
+    SET SESSION polyglot_input_dialect = 'mysql';
+    SELECT TRUE || FALSE;            -- true (MySQL logical OR), not DuckDB's 'truefalse'
+    SELECT current_setting('polyglot_input_dialect');
+    RESET polyglot_input_dialect;    -- back to DuckDB SQL
+    ```
+
+    - `allow_parser_override_extension = 'strict'` is DuckDB's switch that lets an extension take over parsing for the connection. Selecting a dialect without it is an error.
+    - Statements that cannot be translated fail. They are never retried as DuckDB SQL.
+    - Prepared statements work, with values bound separately from the SQL. Parameters keep their identity when the translation reorders them (MySQL `LIMIT ?, ?`).
+    - Results follow the source dialect, for example PostgreSQL `SELECT 5 / 2` returns integer `2`.
+    - Send `SET`/`RESET polyglot_input_dialect` as its own statement, not inside a batch.
+
+    ### Remote use over Quack
+
+    With DuckDB's `quack` extension, the server process loads polyglot and clients are stock DuckDB. After `CONNECT`, a client's statements run on its server session, so the two `SET` statements go there:
+
+    ```sql
+    -- server
+    LOAD polyglot;
+    CALL quack_serve('quack:localhost:9494', token = 'super_secret');
+
+    -- client
+    ATTACH 'quack:localhost:9494' AS remote (TOKEN 'super_secret');
+    CONNECT remote;
+    SET SESSION allow_parser_override_extension = 'strict';
+    SET SESSION polyglot_input_dialect = 'tsql';
+    SELECT TOP 2 n FROM (VALUES (3), (1), (2)) AS t(n) ORDER BY n;
+    DISCONNECT;
+    ```
+
+    See the [input dialects guide](https://github.com/tobilg/duckdb-polyglot/blob/main/docs/input-dialects.md) for parameters, batches, error messages and limitations.
 
     ## Supported Dialects
 
@@ -189,7 +242,7 @@ docs:
 
     ### `polyglot_query(sql, from_dialect)`
 
-    Transpiles a SQL query from a specified dialect into DuckDB SQL and executes it, returning results with a dynamic schema matching the query columns.
+    Transpiles a SQL query from a specified dialect into DuckDB SQL and executes it, returning results with a dynamic schema matching the query columns. The explicit dialect always applies, also on a connection that selected a different input dialect.
 
     **Parameters:**
     - `sql` (VARCHAR): The SQL query string to transpile and execute
