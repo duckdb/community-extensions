@@ -1,0 +1,43 @@
+extension:
+  name: open_data_duck
+  description: DuckDB-native validated query facade for authoritative public datasets
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  excluded_platforms: linux_arm64;linux_amd64_musl;linux_arm64_musl;osx_amd64;windows_amd64;windows_arm64;windows_amd64_mingw;wasm_mvp;wasm_eh;wasm_threads
+  use_merged_vcpkg_manifest: true
+  maintainers:
+    - nikmarch
+
+repo:
+  github: nikmarch/open-data-duck
+  ref: 5e5d5fc46a2e215c3175a84d26f48e12a1a49a49
+
+docs:
+  hello_world: |
+    INSTALL open_data_duck FROM community;
+    LOAD open_data_duck;
+
+    SELECT open_data_duck_ping();
+    SELECT count(*) > 0 FROM open_data_sources();
+
+    ATTACH ':memory:' AS odd (TYPE open_data_duck);
+    SELECT id, name, namespace
+    FROM odd.index
+    WHERE name ILIKE '%building%'
+    LIMIT 5;
+  extended_description: |
+    Open Data Duck is a DuckDB-native, validated query facade for authoritative public datasets.
+    It is not another metadata catalog and it does not mirror upstream data. Instead, it exposes
+    an embedded registry, SQL-searchable source metadata, and attached catalog table facades such
+    as odd.overturemaps.latest.building so users can query public datasets without hand-writing
+    source-specific path, release, and reader plumbing.
+
+    The extension surface is intentionally small and registry-backed: open_data_sources(),
+    open_data_search(query), open_data_tables(), open_data_sql(id), open_data_validation_sql(id),
+    open_data_release(id), and ATTACH ':memory:' AS odd (TYPE open_data_duck). Queryable table
+    facades resolve to DuckDB readers internally.
+
+    Project documentation and pre-community unsigned builds are available at
+    https://github.com/nikmarch/open-data-duck.
