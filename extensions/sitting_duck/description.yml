@@ -1,7 +1,7 @@
 extension:
   name: sitting_duck
   description: Parse and analyze source code ASTs from 29 programming languages with tree-sitter grammars, pattern matching, and structural search
-  version: 1.19.0
+  version: 1.20.0
   language: C++
   build: cmake
   license: Apache-2.0
@@ -9,37 +9,44 @@ extension:
     - teaguesterling
 repo:
   github: teaguesterling/sitting_duck
-  # v1.19.0 builds on DuckDB v2.0.1. sitting_duck's duckdb submodule pin moved
-  # from v2.0.0 to v2.0.1, so its own suite now runs on the DuckDB this
-  # registry builds with.
+  # v1.20.0 builds on the same DuckDB as v1.19.0. sitting_duck's duckdb
+  # submodule is 8d78114 (DuckDB v2.0.1) at both tags.
   #
-  #   ref, ref_next -> v1.19.0, for the 2.0 line
+  #   ref, ref_next -> v1.20.0, for the 2.0 line
   #   variegata     -> held at v1.17.0, unchanged, so DuckDB v1.5.6 keeps the
   #                    artifact it has today
   #
-  # v1.19.0 CHANGES OUTPUT. Re-measure if you pin values. The two changes most
-  # likely to change a dependent's answer without an error:
-  #   - `.tsx` is its own language, `tsx`. read_ast('App.tsx', 'typescript')
-  #     now raises; a filter on language = 'typescript' loses .tsx files.
-  #   - A C++ function is one function row, not a definition plus its
-  #     declarator. ast_select('.function') over the repo corpus: 1247 -> 1228.
-  # It also adds 9 `_from` macros and removes or re-signs none.
-  # Notes: https://github.com/teaguesterling/sitting_duck/releases/tag/v1.19.0
+  # v1.20.0 CHANGES OUTPUT. Re-measure if you pin values. No macro is added,
+  # removed or re-signed (227 macro definitions at both tags). The changes are
+  # in the native-extraction columns (name, signature_type, parameters,
+  # modifiers) and in two macro behaviours:
+  #   - SQL. A function call (invocation) reports FUNCTION and its arguments,
+  #     where v1.19.0 reported SQL and []. DISTINCT, ORDER BY and FILTER are not
+  #     arguments. AND/OR report LOGICAL. A literal reports STRING, NUMBER or
+  #     BOOLEAN, where v1.19.0 reported GENERIC. This includes -1 and E'x'.
+  #     A TEXT column reports TEXT, where v1.19.0 reported NULL.
+  #   - PHP, R, Swift, TypeScript, CSS and C++ extract call arguments, types
+  #     and parameters from the node types their grammars emit.
+  #   - The tree_analysis macros pair nodes only within one file. Over
+  #     multi-file input, their results change.
+  #   - ast_replace and ast_node_edit raise on a node from the duckdb parser.
+  # It adds one value: ast_to_blocks(..., style := 'source').
+  # Notes: https://github.com/teaguesterling/sitting_duck/releases/tag/v1.20.0
   #
-  # Tests on the tag commit, read from the job logs:
-  #   linux_amd64 (v2.0)   138729551136   206 passed, 5 skipped in 272s
-  #   linux_amd64          138729612545   206 passed, 5 skipped in 303s
-  #   osx_arm64            138744243855   206 passed, 5 skipped in 459s
-  #   windows_amd64        138744243929   206 passed, 5 skipped in 641s
-  #   windows_amd64_mingw  138744243870   206 passed, 5 skipped in 542s
+  # Tests on the tag commit, run 47426728784 attempt 1, read from the job logs:
+  #   linux_amd64 (v2.0)   145369244287   219 passed, 5 skipped in 318s
+  #   linux_amd64          145369253338   219 passed, 5 skipped in 404s
+  #   linux_arm64          145369253451   219 passed, 5 skipped in 344s
+  #   osx_arm64            145383996258   219 passed, 5 skipped in 415s
+  #   windows_amd64        145383996320   219 passed, 5 skipped in 527s
+  #   windows_amd64_mingw  145383996347   219 passed, 5 skipped in 581s
   #
   # Two jobs share each display name; only the job ids above run the suite.
-  # linux_arm64 and wasm compile only ("Tests are not supported for
-  # linux_arm64.", "has no test target.").
+  # wasm compiles only ("has no test target.").
   #
-  ref: 6c971a037f7ca03d95f76183de9f384b179fa7bf
+  ref: 4661c044f893b74cb28bee67b71cbf0e5f8788c9
   variegata: cee95ef6eeb33aa6c25527769d3ebf97898aa994
-  ref_next: 6c971a037f7ca03d95f76183de9f384b179fa7bf
+  ref_next: 4661c044f893b74cb28bee67b71cbf0e5f8788c9
 docs:
   hello_world: |
     -- Parse Python code and find function definitions
