@@ -1,7 +1,7 @@
 extension:
   name: "duckhts"
   description: "DuckDB extension for reading HTS file formats via htslib"
-  version: "2.0.1"
+  version: "2.1.0"
   language: "C"
   build: "cmake"
   license: "MIT"
@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: "RGenomicsETL/duckhts"
-  ref: "1d12a5517e6ba07eac46b31ffbbd840992c5429b"
+  ref: "3e575b6a2a7150695f33dfa3b933ffabe632de0e"
 
 docs:
   hello_world: |
@@ -33,7 +33,7 @@ docs:
     
     The extension also includes sequence utility UDFs, SAM flag predicate helpers, and HTS metadata helpers.
     
-    [Full function reference](https://github.com/RGenomicsETL/duckhts/blob/1d12a5517e6ba07eac46b31ffbbd840992c5429b/r/Rduckhts/inst/function_catalog/reference.md) includes signatures, return schemas and examples.
+    [Full function reference](https://github.com/RGenomicsETL/duckhts/blob/3e575b6a2a7150695f33dfa3b933ffabe632de0e/r/Rduckhts/inst/function_catalog/reference.md) includes signatures, return schemas and examples.
     
     Functions included in this extension:
     
@@ -63,11 +63,11 @@ docs:
     - `read_bcf`: Read VCF/BCF with header-typed INFO/FORMAT, typed CSQ/ANN/BCSQ annotations, sample selection, optional tidy sample rows and optional record file positions.
     - `read_geno`: Read one row per VCF/BCF record with typed arbitrary-ploidy GT/PS calls, selected FORMAT fields and optional original VCF genotype text.
     - `read_bcf_samples`: Read the typed VCF/BCF sample catalog as sample_index UINTEGER and sample_name VARCHAR without reading records. Indices are zero-based positions in the original header, remain stable under selection and join read_geno calls from the same unchanged file. NULL or '-' selects all; an empty string selects none; comma-separated names include samples; '^' excludes them. Names are validated by HTSlib, selected rows retain header order, and unknown names error.
-    - `read_bam`: Read SAM/BAM/CRAM alignments with optional typed SAM tags, auxiliary maps and packed sequence, quality or CIGAR output.
+    - `read_bam`: Read SAM/BAM/CRAM alignments with optional typed SAM tags, auxiliary tag maps or named tag columns, and packed sequence, quality or CIGAR output.
     - `read_fasta`: Read full FASTA records or indexed regions with text or packed sequence output.
     - `read_bed`: Read BED3-BED12 interval files with canonical typed columns and optional tabix-backed region filtering.
     - `fasta_nuc`: Compute bedtools nuc-style nucleotide composition for supplied BED intervals or generated fixed-width bins over a FASTA reference. A failed reference fetch fails the query with the file and zero-based half-open interval; requested intervals are not silently omitted. For bgzipped FASTA, gzi_path may point to an explicit .gzi sidecar when it is not colocated with the FASTA.
-    - `read_fastq`: Read single-end, paired-end, or interleaved FASTQ files with optional legacy quality decoding. By default, FASTQ qualities are interpreted as modern Phred+33 input. Use sequence_encoding := 'nt16' to return SEQUENCE as UTINYINT[] and quality_representation := 'phred' to return QUALITY as UTINYINT[] instead of VARCHAR. input_quality_encoding accepts 'phred33', 'auto', 'phred64', or 'solexa64'. scan_mode := 'sequential' forces raw streaming/counting instead of index-backed count paths.
+    - `read_fastq`: Read single-end, paired-end, or interleaved FASTQ files with optional legacy quality decoding. By default, FASTQ qualities are interpreted as modern Phred+33 input. Use sequence_encoding := 'nt16' to return SEQUENCE as UTINYINT[] and quality_representation := 'phred' to return QUALITY as UTINYINT[] instead of VARCHAR. input_quality_encoding accepts 'phred33', 'auto', 'phred64', or 'solexa64'. 'auto' samples up to 10,000 records per file and errors on ambiguous evidence; select an explicit encoding in that case. scan_mode := 'sequential' forces raw streaming/counting instead of index-backed count paths.
     - `read_bigwig`: Read stored BigWig signal intervals as CHROM, START0, END0 and VALUE.
     - `read_gff`: Read GFF annotations with optional parsed attributes, strict GFF3 validation and indexed region selection.
     - `read_gtf`: Read GTF annotations with optional parsed attributes and indexed region selection.
@@ -116,7 +116,7 @@ docs:
     - `duckhts_cgranges_count_overlaps`: Vectorized scalar overlap counter for streaming provider rows through a finalized session-scoped cgranges index. Returns the number of indexed intervals that overlap the query interval, or with mode = 'contain' the number fully contained by it; NULL inputs return NULL.
     - `duckhts_cgranges_overlaps_list`: Vectorized scalar overlap expander for streaming provider rows through a finalized session-scoped cgranges index. Returns a LIST of hit STRUCTs that can be expanded with UNNEST, preserving provider columns while emitting one row per matching indexed interval. Because scalar return types are fixed, labels are returned as text with label_type describing the original cgranges label kind; NULL inputs return NULL.
     - `duckhts_cgranges_overlaps`: Query a finalized session-scoped cgranges registry entry and return one row per overlapping or containing indexed interval, preserving the original label type and interval coordinates.
-    - `regionkey`: Encode a genomic interval as an official RegionKey-compatible 64-bit unsigned integer. Start and end use 0-based half-open interval semantics, matching BED-style coordinates; strand accepts -1, 0, or 1.
+    - `regionkey`: Encode a genomic interval as an official RegionKey-compatible 64-bit unsigned integer. Start and end use 0-based half-open interval semantics, matching BED-style coordinates; strand accepts -1, 0, or 1, and is 0 when omitted.
     - `regionkey_hex`: Render a RegionKey as its lowercase 16-character hexadecimal string representation.
     - `parse_regionkey_hex`: Parse a 16-character hexadecimal RegionKey string back into its UBIGINT code. Invalid or non-hex strings return NULL.
     - `encode_regionkey`: Encode the raw upstream RegionKey fields directly: chromosome code, 0-based start, 0-based end, and strand code (0 = unknown, 1 = +, 2 = -).
@@ -185,6 +185,7 @@ docs:
     - `bcftools_liftover`: Row-oriented liftover kernel intended to mirror bcftools +liftover semantics as closely as possible while returning one STRUCT per input row with fields: src_chrom, src_pos, src_ref, src_alt, dest_chrom, dest_pos, dest_end, dest_ref, dest_alt, mapped, reverse_complemented, swap, reject_reason, and note. Set no_left_align := true to skip post-liftover left-alignment of lifted indels (mirrors --no-left-align in bcftools +liftover).
     - `duckhts_liftover`: Lift variants from a table or derived-table expression with bcftools_liftover.
     - `bcftools_norm_row`: Normalize one variant against FASTA with bcftools/vt-style left alignment.
+    - `duckhts_alt_to_list`: Return a VCF ALT field as a list of alleles, splitting a comma-delimited VARCHAR or passing a VARCHAR[] through.
     - `duckhts_bcftools_norm`: Normalize variants from a table or derived-table expression while preserving input columns.
     - `bcftools_score`: Compute polygenic scores from genotype VCF/BCF and summary statistics using bcftools +score dosage semantics.
     - `bcftools_munge_row`: Normalize one summary-statistics row into GWAS-VCF-style fields (chrom/pos/ref/alt/effect metrics), resolving REF/ALT orientation against a FASTA reference and applying swap-aware sign/frequency/count transforms. The output flag `alleles_swapped` means REF/ALT orientation was swapped to match the FASTA reference.
