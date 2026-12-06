@@ -11,7 +11,7 @@ extension:
 
 repo:
   github: YimingQiao/duckdb-tencentcloud
-  ref: 0e41b090e45e0b627f12669ab0c582ba5fd80a77
+  ref: a4f6142d3ae212a193c3c57d68b7cbb0ea8a2368
 
 docs:
   hello_world: |
@@ -22,7 +22,7 @@ docs:
     -- Configure a Tencent Cloud identity with access to your bucket.
     CREATE SECRET cos_data (
         TYPE cos, PROVIDER credential_chain,
-        REGION 'ap-guangzhou', BUCKET 'example-1250000000'
+        REGION 'ap-guangzhou'
     );
 
-    SELECT count(*) FROM 'cos://example-1250000000/events/*.parquet';
+    SELECT count(*) FROM 'cos://<bucket-name-appid>/events/*.parquet';
