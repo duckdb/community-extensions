@@ -1,0 +1,87 @@
+extension:
+  name: "duckvep"
+  description: "Ensembl VEP consequence, HGVS, NMD, LOFTEE and phased haplotype annotation in DuckDB SQL"
+  version: "2.0.0"
+  language: "C"
+  build: "cmake"
+  license: "GPL-2.0-or-later"
+  requires_toolchains: "python3"
+  excluded_platforms: "windows_amd64;windows_arm64"
+  maintainers:
+    - "sounkou-bioinfo"
+
+repo:
+  github: "RGenomicsETL/DuckVEP"
+  ref: "ae1136296e5c0c5249069cf6f58d2b7d2c00cf4c"
+
+docs:
+  hello_world: |
+    -- Load the extension
+    LOAD duckvep;
+
+    -- Load a minimal coding transcript model directly from SQL relations
+    CREATE TABLE demo_regions AS
+      SELECT 0::UINTEGER AS seq_region, 1000::UBIGINT AS sequence_length, '11' AS seq_region_name;
+
+    CREATE TABLE demo_tx AS
+      SELECT 0::UINTEGER AS transcript_index, 0::UINTEGER AS seq_region,
+             100::UBIGINT AS transcript_start, 132::UBIGINT AS transcript_end,
+             1::TINYINT AS strand, 0::UINTEGER AS gene_index,
+             0::UINTEGER AS transcript_flags,
+             100::UBIGINT AS cds_start, 132::UBIGINT AS cds_end,
+             'ATGGTGCATCTGACTCCTGAGGAGAAGTCTTAA' AS cds_sequence,
+             1::UTINYINT AS codon_table,
+             '' AS pre_cds_sequence, 'GGGCCC' AS post_cds_sequence;
+
+    CREATE TABLE demo_exons AS
+      SELECT 0::UINTEGER AS transcript_index, 100::UBIGINT AS exon_start, 132::UBIGINT AS exon_end,
+             1::UINTEGER AS exon_cdna_start, 33::UINTEGER AS exon_cdna_end,
+             0::TINYINT AS phase, 0::TINYINT AS end_phase;
+
+    SELECT duckvep_model_load('demo',
+      'SELECT * FROM demo_regions',
+      'SELECT * FROM demo_tx',
+      'SELECT * FROM demo_exons',
+      transcript_coverage_complete := TRUE);
+
+    CREATE TABLE demo_events AS
+      SELECT 0::UBIGINT AS event_index, 0::UINTEGER AS seq_region, 119::UBIGINT AS "position",
+             'A' AS reference, 'T' AS alternate,
+             NULL::UBIGINT AS end_position, NULL::VARCHAR AS structural_type,
+             NULL::VARCHAR AS copy_change, NULL::UINTEGER AS mate_seq_region, NULL::UBIGINT AS mate_position;
+
+    -- Annotate with Sequence Ontology consequences, HGVSc and HGVSp
+    SELECT event_index, consequence, impact, transcript_hgvs, protein_hgvs
+    FROM query(duckvep_annotate_sql('demo_events', 'demo', struct_pack(rich := true, hgvs := true)));
+  extended_description: |
+    DuckVEP predicts Ensembl VEP variant consequences, HGVSc/HGVSp notation, ejc50 NMD, regulatory and structural/breakend impacts, LOFTEE loss-of-function flags, and phased whole-coding haplotypes directly inside DuckDB SQL.
+
+    Variants, transcript models, and annotations are ordinary DuckDB relations. Familiar VEP flags (`--mane`, `--canonical`, `--pick`, `--per_gene`, `filter_vep`, `--regulatory`, `--refseq`, `--merged`, `--plugin NMD`, `--plugin LoF`) compose as plain SQL columns, `WHERE` filters, and `QUALIFY` window functions, alongside DuckHTS (`read_bcf`, `read_bigwig`, `read_tabix`) and native BGZF VCF export via `COPY ... TO 'out.vcf.gz' (FORMAT csq, ...)`.
+
+    Prebuilt Ensembl 116 models (GRCh37, GRCh38 Ensembl, GRCh38 RefSeq, GRCh38 Merged with 823K transcripts, and MANE GRCh37) are published on Hugging Face (`RgenomicsETL/duckvep-models`).
+
+    [Full function reference](https://github.com/RGenomicsETL/DuckVEP/blob/ae1136296e5c0c5249069cf6f58d2b7d2c00cf4c/docs/functions.md) documents all SQL functions, options, and return schemas.
+
+    Key SQL surfaces included in this extension:
+
+    ### Model Lifecycle & Snapshots
+
+    - `duckvep_model_load`: Load regions, transcripts, exons, RNA edits, and optional regulatory/motif features into a named native model.
+    - `duckvep_model_save` / `duckvep_model_restore`: Persist and memory-map prebuilt `.dvsnap` snapshots for instant startup and per-contig low-memory execution.
+    - `duckvep_model_list` / `duckvep_model_info` / `duckvep_model_drop`: Inspect and release loaded models.
+    - `duckvep_vep_cache_transcripts`: Read Ensembl, RefSeq, and merged VEP Storable caches directly in C without conversion.
+    - `duckvep_ensembl_regions_sql` / `duckvep_ensembl_transcripts_sql` / `duckvep_ensembl_exons_sql` / `duckvep_ensembl_regulation_features_sql`: Build canonical DuckVEP model tables from Ensembl core or VEP cache schemas.
+
+    ### Annotation, LOFTEE & Haplotypes
+
+    - `duckvep_annotate_sql`: Generate SQL for single-variant consequence annotation (compact, `rich := true`, `hgvs := true`, `nmd := true`, `distance := 5000`, regulatory, SVs and breakends).
+    - `duckvep_lof_sql`: Native LOFTEE loss-of-function classification over annotated relations.
+    - `duckvep_coding_calls` / `duckvep_haplotypes`: Phased multi-variant whole-coding haplotype consequence prediction with compound HGVSc/HGVSp and `ejc50` NMD.
+    - `duckvep_vcf_events_sql` / `duckvep_prepare_sv_geometry_sql` / `duckvep_prepare_breakend_pairs_sql` / `duckvep_prepare_breakend_fusion_sql` / `duckvep_prepare_structural_hgvs_sql`: Typed event preparation builders from VCF/DuckHTS tables.
+    - `duckvep_allele_geometry` / `duckvep_csq_split` / `duckvep_csq_pick`: Allele normalization and CSQ helper UDFs.
+
+    ### Export & Security
+
+    - `COPY (...) TO 'out.vcf.gz' (FORMAT csq, HEADER_VCF ..., CSQ_TAG ..., CSQ_FORMAT ..., COMPRESSION 'auto'|'bgzf'|'uncompressed')`: Native htslib BGZF/plain VCF export for 5-, 8-, and 9-column projections.
+    - `SET duckvep_file_system = 'duckdb'`: Route htslib reference and cache reads through DuckDB's VFS (`httpfs`, secrets, `enable_external_access`, `allowed_directories`).
+    - `duckvep_native_budget_set` / `duckvep_native_memory`: Explicit native memory budget controls.
