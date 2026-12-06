@@ -1,0 +1,46 @@
+extension:
+  name: rvbbit
+  description: Semantic SQL for decisions, lazy decision trees, embeddings, and MCP tools
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  maintainers:
+    - ryrobes
+  # wasm cannot link this extension's libcurl client. windows_amd64_mingw is not the claimed Windows build.
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_mingw"
+  # osx_amd64 is opt-in in the v2.0-cyanoptera distribution matrix. The other claimed platforms are default.
+  opt_in_platforms: "osx_amd64"
+
+repo:
+  github: ryrobes/rvbbitduck
+  ref: cb7b21279df4f1cb7fe66c4ad1b6f18274402bde
+
+docs:
+  hello_world: |
+    LOAD rvbbit;
+    SELECT rvbbit.version();
+
+    -- Answers locally. No OpenRouter key and no network.
+    SET rvbbit_transport = 'mock';
+    SELECT rvbbit.truth('please cancel the appointment', 'the customer wants to cancel');
+
+    -- A live call needs a key before you start DuckDB:
+    --   export OPENROUTER_API_KEY=sk-or-...
+    -- or, inside the session:
+    --   CREATE SECRET (TYPE openrouter, KEY 'sk-or-...');
+  extended_description: |
+    `rvbbit` is semantic SQL for DuckDB 2.0.1. Decisions, a lazy decision tree, text operators,
+    embeddings, and Model Context Protocol tools are ordinary functions in the `rvbbit` schema.
+
+    Live model calls use OpenRouter through this extension's libcurl client (`curl[ssl,http2]`).
+    `LOAD rvbbit` does not open a network connection and does not autoload. `SET rvbbit_transport = 'mock'`
+    answers from a local fixture, which is what the example above uses.
+
+    MCP talks to a server you attach with a `rvbbit_mcp` secret. HTTP MCP works on Linux and macOS.
+    stdio MCP is POSIX-only and requires an absolute path in `rvbbit_mcp_allowed_commands`.
+    On Windows, OpenRouter HTTP still works, and MCP raises a clear error. WASM builds are not published:
+    the HTTP client is libcurl, and the emscripten build has no transport.
+
+    Grammar words such as `MEANS` and `FROM MCP` stay off until
+    `SET active_grammar_extensions = ['rvbbit']`.
