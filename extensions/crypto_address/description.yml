@@ -1,51 +1,14 @@
-extension:
-  name: crypto_address
-  description: "Zero-dependency cryptocurrency address checksum, destination-tag/memo, and vanity poisoning validator across 12 blockchain families."
-  version: "0.1.0"
-  language: "C++"
-  build: "cmake"
-  license: "MIT"
-  maintainers:
-    - "zhangglnuo-art"
-
-repo:
-  github: "zhangglnuo-art/duckdb-crypto-address"
-  ref: 9579a3c336806fc7427180389efd5fbebb420201
-
 docs:
-  hello_world: |
-    INSTALL crypto_address FROM community;
-    LOAD crypto_address;
-
-    -- Verify Bitcoin Base58Check / Bech32 / Bech32m checksums
-    SELECT validate_crypto_address('bc1qzyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3h8ffkz', 'BTC');
-
-    -- Enforce mandatory Destination Tag / Memo checks for custodial transfers
-    SELECT crypto_address_status('rpZNAnHcvr6TbaY7QJa9yrVfu6coDz9pPH', 'XRP', '');
-    -- Returns: MISSING_MANDATORY_MEMO
-
-    -- Flag vanity prefix/suffix address-poisoning lookalikes
-    SELECT detect_address_poisoning(
-        '0x111222222222222222222222222222222222abcd',
-        '0x111111111111111111111111111111111111abcd'
-    );
-
-  extended_description: |
-    `crypto_address` brings deterministic, zero-network-call cryptocurrency address validation, cryptographic checksum verification, custodial Destination Tag / Memo auditing, and lookalike address-poisoning detection directly into DuckDB SQL workflows.
-
-    Built alongside the [AllSwap Multi-Chain Address & Memo Validator](https://allswap.io/tools/address-validator), it allows data engineers, compliance analysts, and payment pipelines to audit millions of multi-chain payout records in Parquet or DuckDB tables at native C++17 speed without external RPC dependencies.
-
-    ### Supported Blockchain Families (12 Core Architectures)
-
-    - **Bitcoin (`BTC`)**: Legacy `Base58Check` (`1...`, `3...`, double SHA-256), SegWit v0 `Bech32` (`bc1q...`), and Taproot v1 `Bech32m` (`bc1p...`)
-    - **XRP Ledger (`XRP`) & TRON (`TRX`)**: Custom XRPL and TVM `Base58Check` verification plus mandatory 32-bit unsigned Destination Tag rules on XRP
-    - **Stellar (`XLM`) & TON (`TON`)**: `CRC16-XModem` checksum verification for Stellar StrKey (`G...`) and bounceable TON Base64url (`EQ...`, `UQ...`) accounts plus mandatory memo validation
-    - **Cosmos Hub (`ATOM`)**: `Bech32` GF(32) polymod checksum verification (`cosmos1...`) and memo checks
-    - **EVM (`EVM`), Solana (`SOL`), Sui (`SUI`), Aptos (`APT`), Hedera (`HBAR`), EOSIO (`EOS`)**: Strict format, memo requirement (`HBAR`, `EOS`), and length-adaptive lookalike poisoning checks
-
-    ### Reference Documentation
-
-    - Interactive validator & specification: [AllSwap Address & Memo Validator Tool](https://allswap.io/tools/address-validator)
-    - Cross-chain settlement safety guides: [AllSwap Cross-Chain Learning Center](https://allswap.io/learn)
-    - API & protocol integration reference: [AllSwap Developer Documentation](https://allswap.io/docs)
-    - Source code & issue tracker: [zhangglnuo-art/duckdb-crypto-address](https://github.com/zhangglnuo-art/duckdb-crypto-address)
+  extended_description: For more information regarding usage and multi-chain address safety, see the [VeerSwap Wrong-Network Guide](https://veerswap.com/guides/wrong-network).
+extension:
+  build: cmake
+  description: Multi-chain cryptocurrency address format and memo/tag validation functions in SQL.
+  language: C++
+  license: MIT
+  maintainers:
+  - naonao7k7k-cloud
+  name: crypto_address
+  version: '0.1.0'
+repo:
+  github: naonao7k7k-cloud/duckdb-crypto-address
+  ref: 82fa74ed7e727b7d20b23b8dfc6f905ae2c8c8ef
