@@ -1,0 +1,46 @@
+extension:
+  name: quackie_stack
+  description: Read agent session logs (Claude Code, pi, Antigravity) with SQL, as events, duck_blocks, sessions or verbatim records
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  maintainers:
+    - teaguesterling
+
+repo:
+  github: teaguesterling/duckdb_quackie_stack
+  ref: f8a2607f6d95a4ce78f79b195ba4ec857d5688e6
+
+docs:
+  hello_world: |
+    -- Load the extension
+    LOAD quackie_stack;
+
+    -- One row per message part of every Claude Code session log
+    SELECT seq, actor, kind, tool, left(content, 30) AS content
+    FROM read_session_events('~/.claude/projects/**/*.jsonl')
+    LIMIT 4;
+
+    -- One row per session or sub-agent
+    SELECT session_id, runtime
+    FROM read_session_list('~/.claude/projects/**/*.jsonl');
+
+    -- The conversation as duck_blocks (needs the markdown and duck_block_utils extensions)
+    INSTALL markdown FROM community;
+    LOAD markdown;
+    INSTALL duck_block_utils FROM community;
+    LOAD duck_block_utils;
+    SELECT * FROM read_session('~/.claude/projects/**/*.jsonl') LIMIT 5;
+
+  extended_description: |
+    quackie_stack reads agent session logs with SQL. It reads Claude Code, pi (pi-coding-agent) and agy (Antigravity CLI) logs, which hold one JSON object per line in `.jsonl` files, and one query can read files of all three runtimes. It also reads opencode, which keeps its sessions in one sqlite database. Each function is a table macro that takes a path or a glob.
+
+    Each log file has four views:
+
+    - **events** (`read_session_events`): one row per message part, in order, with turns and tool calls.
+    - **blocks** (`read_session`): the conversation as `duck_blocks`, for the markdown and duck_block_utils extensions.
+    - **sessions** (`read_session_list`): one row per session or sub-agent.
+    - **records** (`read_session_records`): every line of every file, verbatim, so you can rebuild each file byte for byte.
+
+    The functions use the core `json` extension. `read_session` also needs the community extensions `markdown` and `duck_block_utils`, which you install and load yourself. All functions take `subagents := true` (the default), which also reads sub-agent logs.
