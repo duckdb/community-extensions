@@ -1,7 +1,7 @@
 extension:
   name: anofox_optimize
-  version: 2026.11.23
-  description: Combinatorial decision algorithms as SQL — bin packing, knapsack, wave batching, sequencing, scheduling, assortment and portfolio selection
+  version: 2026.12.06
+  description: Combinatorial decision algorithms as SQL — bin packing, knapsack, wave batching, sequencing, scheduling, assortment, portfolio, multiple-choice knapsack, lot sizing and supply allocation, with an LP/MIP backend
   language: C++
   build: cmake
   license: BSL 1.1
@@ -18,8 +18,8 @@ extension:
 
 repo:
   github: DataZooDE/anofox-optimize
-  ref: 06a575bf1f6af485a9b419378906a6efaed69401
-  variegata: 06a575bf1f6af485a9b419378906a6efaed69401
+  ref: 4cea38b6a5c7b893f4ece6c79851bd7b1c60dd7b
+  variegata: 4cea38b6a5c7b893f4ece6c79851bd7b1c60dd7b
 
 docs:
   hello_world: |
@@ -48,10 +48,12 @@ docs:
   extended_description: |
     **anofox_optimize** puts combinatorial decision algorithms behind DuckDB
     functions. Pack containers, choose an assortment, sequence a machine,
-    allocate a portfolio — in SQL, against the tables the data already lives
-    in. No solver process, no external service, no modelling language.
+    allocate a portfolio, plan lot sizes against capacity, allocate scarce
+    supply — in SQL, against the tables the data already lives in. No solver
+    process, no external service, no modelling language: the LP/MIP solver
+    (HiGHS) behind the fixed problem templates is compiled in.
 
-    ### Eight families, one signature each
+    ### Thirteen families, one signature each
 
     Every member of a family takes identical arguments, so swapping one
     identifier swaps the algorithm and nothing else:
@@ -61,10 +63,15 @@ docs:
     | `pack_*` | fit items into the fewest containers | `opt_pack_best_of` |
     | `knapsack_*` | pick a subset under one capacity | `opt_knapsack_best_of` |
     | `wave_*` | group orders into capacity-limited waves | `opt_wave_best_of` |
-    | `sequence_*` | order jobs to cut changeover cost | `opt_sequence_two_opt` |
+    | `sequence_*` | order jobs to cut changeover cost | `opt_sequence_best_of` |
     | `schedule_*` | order jobs against due dates with setups | `opt_schedule_best_of` |
     | `assortment_*` | choose what to stock when products interact | `opt_assortment_best_of` |
     | `portfolio_*` | choose assets and weights under a holding limit | `opt_portfolio_best_of` |
+    | `mckp_*` | one option per unit under shared budgets | `opt_mckp_best_of` |
+    | `lotsize_*` | production per item and period under capacity (setups, BOM, scenarios) | `opt_lotsize_best_of` |
+    | `transport_*` | allocate scarce supply to customers over lanes | `opt_transport_best_of` |
+    | `knapsack_md_*` | pick a subset under several capacities | `opt_knapsack_md_best_of` |
+    | `pack_vector_*` | fewest containers, several capacities each | `opt_pack_vector_best_of` |
     | `matrix_from_triples` | build a matrix from `(from, to, value)` rows | — |
 
     Every function has a canonical `anofox_optimize_*` name and a short `opt_*`
@@ -73,31 +80,31 @@ docs:
 
     ### Honesty about guarantees
 
-    `schedule_exact` returns a **proven optimum** and refuses what it cannot
-    solve. `knapsack_best_of` (also callable as `knapsack_exact`, an alias)
-    returns one only when its dynamic program ran, inside a cell and memory
-    limit, with weights in multiples of 0.0001 whose sums are exact in doubles
-    (a selection fits when its weights, summed in doubles, are within
-    capacity, so 0.1 + 0.2 does not fit 0.3). Past the limits it silently
-    returns its best greedy answer, and nothing in the result says which case
-    occurred; see
-    [docs/theory/02](https://github.com/DataZooDE/anofox-optimize/blob/main/docs/theory/02-packing-and-knapsack.md).
-    Everything else is heuristic and carries no guarantee. Functions that would blow up refuse rather than hang —
-    `schedule_exact` rejects more than 14 jobs with an error naming the
-    heuristic to use instead.
+    Every result says what it proves: it ends with `guarantee` (`'exact'`,
+    `'feasible'`, `'heuristic'` or `'refused'`), a proven `bound` on the
+    objective the description names, and the relative `gap`. `knapsack_best_of`
+    is `'exact'` only when its dynamic program ran on exact units; past its
+    limits its greedy answer is labelled `'heuristic'` with the Dantzig bound.
+    An infeasible LP/MIP model returns no plan and names the constraint group
+    that cannot be met, such as `'capacity[oven,p3]'`. Functions that would
+    blow up refuse rather than hang. `sequence_exact` proves the optimal order
+    up to 15 jobs (Held-Karp dynamic program, one-way setups included) and
+    refuses above that; the sequencing heuristics were 1.34x to 2.2x the
+    optimum on one-way setups, so `sequence_best_of` runs `sequence_exact`
+    within its limit.
 
     Each family also ships a deliberately **weak** member (`pack_next_fit`,
     `portfolio_top_return`, `assortment_top_margin`, `sequence_as_given`),
     because you need an honest baseline to know whether optimizing bought you
     anything — and "what we do today" is usually a greedy rule.
 
-    ### Two ways to pick the wrong function
+    ### Two ways to pick the wrong function, guarded
 
-    Both are silent, so they are worth knowing up front. `assortment_*` and
-    `assortment_recapture_*` take identical arguments and model opposite
-    economics — products cannibalising each other, versus demand flowing to the
-    survivors when you delist. And `sequence_*` and `schedule_*` both order
-    jobs, but only `schedule_*` knows about due dates.
+    `assortment_*` takes a required `demand_on_delist`: `'cannibalize'`
+    (products steal from each other) or `'recapture'` (delisted demand moves to
+    the survivors); optimizing the wrong economics is worse than not optimizing.
+    And `sequence_by` refuses data with a due-date column, pointing to
+    `schedule_by`, since only `schedule_*` knows about due dates.
 
     ### Claude Code plugin
 
