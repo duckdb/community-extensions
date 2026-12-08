@@ -36,10 +36,10 @@ extension:
 
 repo:
   github: meridian-online/subtoken
-  ref: a0aa1d802ab3a6fdea67b4ec5453f6e916863bc0
+  ref: 2adaa191c6f5d870de5c4ee7291844679317d2ec
   # The registry builds `ref_next` against the next DuckDB release before it
   # ships; without it that build skips and passes having built nothing.
-  ref_next: a0aa1d802ab3a6fdea67b4ec5453f6e916863bc0
+  ref_next: 2adaa191c6f5d870de5c4ee7291844679317d2ec
   # DuckDB 1.5.6 builds from `variegata`: the commit the v1 build was already
   # published from, which targets the v1 C API. A build from `ref` would not
   # load on 1.5.
@@ -93,7 +93,7 @@ docs:
 
     ## Requirements
 
-    The extension needs DuckDB 2.0.0 exactly. DuckDB 2.0 ships its v2 C API as unstable, so a build loads only on the DuckDB release it was built for; each DuckDB release gets a rebuild. If you are on DuckDB 1.5, `INSTALL subtoken FROM community` fetches the earlier build, which stays pinned to the v1 commit it was published from.
+    The extension needs DuckDB 2.0.1 exactly. DuckDB 2.0 ships its v2 C API as unstable, so a build loads only on the DuckDB release it was built for; each DuckDB release gets a rebuild. If you are on DuckDB 1.5, `INSTALL subtoken FROM community` fetches the earlier build, which stays pinned to the v1 commit it was published from.
 
     `duckdb_functions()` describes each function, with real parameter names, a description, a runnable example and a category:
 
@@ -142,6 +142,15 @@ docs:
     negative pair per anchor. Telling apart two strings that merely share a
     class is the harder question, and there the same corpus gives 0.6862 for the
     bundled model and 0.6815 for `all-MiniLM-L6-v2`.
+
+    DuckDB already scores a pair, so this extension does not add a function for
+    it: `list_cosine_similarity` over two vectors from `subtoken_embed` gives
+    the score, and a higher score is a closer pair.
+
+    ```sql
+    SELECT list_cosine_similarity(subtoken_embed('customer_email'), subtoken_embed('client_email_address')) AS near_duplicate,
+           list_cosine_similarity(subtoken_embed('customer_email'), subtoken_embed('invoice_total')) AS unrelated;
+    ```
 
     **Coarse classification and tagging.** Over those same 216 column names in
     12 semantic classes, clustering the raw static vectors recovers more of the
@@ -236,6 +245,35 @@ docs:
     | `subtoken_models()` | `STRUCT(model, backend, revision, width, input_limit, licence, tier, "key")` | the catalogue row for the model this build serves |
     | `subtoken_cache_stats()` | `STRUCT(hits, misses, encoded, uncached, entries, capacity)` | what the cache has been doing |
     | `subtoken_cache_clear()` | `BIGINT` | drop the cached vectors; returns how many |
+
+    There is no similarity or nearest-neighbour function, deliberately. See
+    *What it is good at, and what it is not* above.
+
+    DuckDB's own functions do both jobs instead. To score a pair,
+    `list_cosine_similarity(subtoken_embed(a), subtoken_embed(b))`, as shown
+    under *What it is good at*. For ranked lookup, with the neighbourhood
+    figures above in mind, cast the vector to a fixed-width `FLOAT[256]` array
+    (256 is this model's width, which `subtoken_version()` reports) and it takes
+    an HNSW index from DuckDB's `vss` extension:
+
+    ```sql
+    CREATE TABLE corpus_fixed AS
+        SELECT id, subtoken_embed(description)::FLOAT[256] AS v FROM corpus;
+
+    -- Exact ranked lookup over the fixed-width column, before any index:
+    SELECT id
+    FROM corpus_fixed
+    ORDER BY array_cosine_distance(v, subtoken_embed('a metal foundry')::FLOAT[256])
+    LIMIT 2;
+
+    -- With DuckDB's vss extension, the same query reads an HNSW index:
+    --   INSTALL vss;
+    --   LOAD vss;
+    --   CREATE INDEX corpus_hnsw ON corpus_fixed USING HNSW (v) WITH (metric = 'cosine');
+    ```
+
+    That index lives in memory. To keep it in a database file, `vss` asks for
+    `SET hnsw_enable_experimental_persistence = true` before the `CREATE INDEX`.
 
     ### Which model wrote a stored vector
 
