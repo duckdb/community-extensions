@@ -1,5 +1,5 @@
 extension:
-  name: semconv
+  name: otel_semconv
   description: OpenTelemetry semantic conventions in SQL; read attributes across renames without merging ones that changed unit or meaning
   version: 0.1.0
   language: Rust
@@ -11,18 +11,18 @@ extension:
     - akshatagarwl
 
 repo:
-  github: akshatagarwl/duckdb-semconv
-  ref: 6c233bb7dfb084970f8ba87dbb3bc66b5326e81c
+  github: akshatagarwl/duckdb-otel-semconv
+  ref: 99a96b5c60b9807047a1955a5743ada55fd45f58
 
 docs:
   hello_world: |
     LOAD json;
     -- Old and new names for the same attribute
-    SELECT otel_attr('{"http.status_code": 404}', 'http.response.status_code');
+    SELECT otel_semconv_attr('{"http.status_code": 404}', 'http.response.status_code');
     -- 404
 
     -- A rename whose meaning changed is not merged
-    SELECT otel_attr('{"db.statement": "select 1"}', 'db.query.text');
+    SELECT otel_semconv_attr('{"db.statement": "select 1"}', 'db.query.text');
     -- NULL
 
     -- The conventions themselves
@@ -42,7 +42,7 @@ docs:
     values are not interchangeable. It combines the official registry with every rename in the
     published schema files.
 
-    `otel_attr(attributes, key)` returns the value of `key` in a JSON object as text, or the value
+    `otel_semconv_attr(attributes, key)` returns the value of `key` in a JSON object as text, or the value
     under an older name whose rename kept the type and has no caveat. It never rewrites data and
     never merges renames with a caveat. It works on any JSON attributes column, such as those of
     the `otlp` extension or OpenTelemetry Collector file exports.
