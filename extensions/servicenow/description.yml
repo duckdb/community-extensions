@@ -40,7 +40,7 @@ docs:
     SELECT number FROM servicenow_query('sn', 'incident', 'active=true^assignment_groupISEMPTY');
 
     -- Writes are staged and sent at COMMIT; servicenow_last_commit() says what happened to each change.
-    ATTACH '' AS snw (TYPE servicenow, SECRET acme, READ_ONLY false);
+    ATTACH 'acme.service-now.com' AS snw (TYPE servicenow, READ_ONLY false);
     UPDATE snw.incident SET work_notes = 'Checked by the nightly load' WHERE number = 'INC0010001';
     SELECT * FROM servicenow_last_commit();
 
