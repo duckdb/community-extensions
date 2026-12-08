@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: YimingQiao/bloom
-  ref: 336b5d2a6dc2ef5ee8eb95aeafc98693bde39238
+  ref: a4f5304b6800d24defd0fc469233a1e5172e698e
 
 docs:
   hello_world: |
