@@ -1,17 +1,18 @@
 extension:
   name: bloom
   description: Accelerate multi-join queries with adaptive predicate transfer
-  version: 0.0.4
+  version: 0.0.5
   language: C++
   build: cmake
   license: MIT
   maintainers:
     - YimingQiao
-  excluded_platforms: "linux_amd64_musl;linux_arm64_musl;windows_arm64;windows_amd64_mingw;wasm_mvp;wasm_eh;wasm_threads"
+  opt_in_platforms: "osx_amd64;windows_arm64;linux_amd64_musl;linux_arm64_musl"
+  excluded_platforms: "windows_amd64_mingw;wasm_mvp;wasm_eh;wasm_threads"
 
 repo:
   github: YimingQiao/bloom
-  ref: 42747a464683ab1e3891a0bc1fafa442aad64927
+  ref: 1c851e1a38d7ee854f7a63a9511d93164b3106dd
 
 docs:
   hello_world: |
@@ -24,7 +25,7 @@ docs:
     enables the optimizer automatically; existing SQL and query results stay
     the same.
 
-    This release targets DuckDB v2.0.0. See the
+    This release targets DuckDB v2.0.1. See the
     [README](https://github.com/YimingQiao/bloom) for benchmarks and
     [configuration and logging](https://github.com/YimingQiao/bloom/blob/main/docs/USAGE.md)
     for usage details.
