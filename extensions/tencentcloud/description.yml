@@ -12,8 +12,8 @@ extension:
 
 repo:
   github: YimingQiao/duckdb-tencentcloud
-  ref: 6f29f8e20a92d175b4ea10ed7be242ff6e5dddbf
-  variegata: 6f29f8e20a92d175b4ea10ed7be242ff6e5dddbf
+  ref: dcad367d83183fc060633ef641a605afacde1abb
+  variegata: ace0c7f37b86a6cd67eb3031437286fe68bbb22e
 
 docs:
   hello_world: |
