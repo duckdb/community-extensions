@@ -1,6 +1,6 @@
 extension:
   name: servicenow
-  version: 2026.12.08
+  version: 2026.12.09
   description: ServiceNow as a SQL catalog -- every table your user may read, filters run on the instance; INSERT, UPDATE and DELETE sent at COMMIT, import sets and IRE, an incremental mirror into any DuckDB database, OAuth and JWT logins
   language: C++
   build: cmake
@@ -16,17 +16,17 @@ extension:
 
 repo:
   github: DataZooDE/duckdb-servicenow
-  ref: c1c7b69ac5106e391ba110754346c1eacac610b3
+  ref: e4032dff153f95f835dd30b3d4ac7e64d8e3cb12
   # ref builds against DuckDB 2.0 and variegata against v1.5.6; one commit serves both lines (duckdb-compat).
   # No andium key: DuckDB 1.4.x is not supported.
-  variegata: c1c7b69ac5106e391ba110754346c1eacac610b3
+  variegata: e4032dff153f95f835dd30b3d4ac7e64d8e3cb12
 
 docs:
   hello_world: |
     -- A service account with a password (or PROVIDER oauth_client_credentials,
     -- oauth_authorization_code with CALL servicenow_login(...), oauth_jwt_bearer).
     CREATE SECRET acme (TYPE servicenow, INSTANCE 'acme', USERNAME 'svc_duckdb', PASSWORD getenv('SN_PASSWORD'));
-    ATTACH '' AS sn (TYPE servicenow, SECRET acme);
+    ATTACH 'acme.service-now.com' AS sn (TYPE servicenow);   -- finds the secret for that instance
 
     -- Every table the user may read is a SQL table; references and choices are
     -- STRUCT(value, display, link). Filters run on the instance where its answer is exact.
