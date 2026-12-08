@@ -1,0 +1,48 @@
+extension:
+  name: otel_semconv
+  description: OpenTelemetry semantic conventions in SQL; read attributes across renames without merging ones that changed unit or meaning
+  version: 0.1.0
+  language: Rust
+  build: cargo
+  license: MIT
+  excluded_platforms: "linux_amd64_musl;windows_amd64_rtools"
+  requires_toolchains: "rust;python3"
+  maintainers:
+    - akshatagarwl
+
+repo:
+  github: akshatagarwl/duckdb-otel-semconv
+  ref: 99a96b5c60b9807047a1955a5743ada55fd45f58
+
+docs:
+  hello_world: |
+    LOAD json;
+    -- Old and new names for the same attribute
+    SELECT otel_semconv_attr('{"http.status_code": 404}', 'http.response.status_code');
+    -- 404
+
+    -- A rename whose meaning changed is not merged
+    SELECT otel_semconv_attr('{"db.statement": "select 1"}', 'db.query.text');
+    -- NULL
+
+    -- The conventions themselves
+    SELECT name, renamed_to, caveat
+    FROM otel_semconv()
+    WHERE deprecated = 'renamed'
+    LIMIT 5;
+  extended_description: |
+    OpenTelemetry renames attributes and metrics between releases (`http.status_code` became
+    `http.response.status_code`), so one table of telemetry often holds both names. Some renames
+    are more than renames: `http.server.duration` is in milliseconds and its successor
+    `http.server.request.duration` in seconds, and `db.query.text` is sanitized where
+    `db.statement` was not.
+
+    `otel_semconv()` lists every attribute and metric of the bundled semantic conventions release
+    (1.45.0): type or unit, stability, deprecation, current name, and a caveat when old and new
+    values are not interchangeable. It combines the official registry with every rename in the
+    published schema files.
+
+    `otel_semconv_attr(attributes, key)` returns the value of `key` in a JSON object as text, or the value
+    under an older name whose rename kept the type and has no caveat. It never rewrites data and
+    never merges renames with a caveat. It works on any JSON attributes column, such as those of
+    the `otlp` extension or OpenTelemetry Collector file exports.
