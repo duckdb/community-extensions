@@ -1,7 +1,7 @@
 extension:
   name: typed_ai
-  description: Use TypeSafe Jev (or another AI, even a free one on your laptop) to sort, filter and check the text in your tables. Get yes or no, pick one, or a rating, see how sure it is, and never spend more than your limit.
-  version: 0.1.1
+  description: Ask AI decision models (TypeSafe Jev, Google, OpenAI, or a free one on your laptop) about the rows of your tables, in SQL. Get yes or no, pick one, or a rating, see how sure it is, and stay under your spending limit.
+  version: 0.2.0
   language: C++
   build: cmake
   license: MIT
@@ -11,23 +11,19 @@ extension:
 
 repo:
   github: hfmsio/duckdb-typed-ai
-  ref: ee44975f75acc111dc58e4c8e2d2b2fe82882e36
-  ref_next: ee44975f75acc111dc58e4c8e2d2b2fe82882e36
+  ref: eac9b0f12ba1adf26b7ab38322b4eb5b837b02a0
+  ref_next: eac9b0f12ba1adf26b7ab38322b4eb5b837b02a0
 
 docs:
   hello_world: |
     -- Sort a lost-and-found desk with TypeSafe Jev. The key comes from TYPESAFE_API_KEY.
     CREATE SECRET jev (TYPE typed_ai, PROVIDER 'jev', API_KEY getenv('TYPESAFE_API_KEY'));
 
-    -- Other choices: run one of these in place of the line above. The rest stays the same.
-    -- A free local model (run `ollama pull gemma2:2b` first). Weaker answers; nothing leaves
-    -- your laptop.
-    -- CREATE SECRET local (TYPE typed_ai, PROVIDER 'openai', MODEL 'gemma2:2b',
+    -- Other models: add one of these and SET typed_profile to its name. The queries stay the same.
+    -- CREATE SECRET google (TYPE typed_ai, PROVIDER 'gemini', API_KEY getenv('GEMINI_API_KEY'));
+    -- CREATE SECRET openai (TYPE typed_ai, PROVIDER 'openai_decisions', API_KEY getenv('OPENAI_API_KEY'));
+    -- CREATE SECRET local  (TYPE typed_ai, PROVIDER 'openai', MODEL 'gemma2:2b',
     --   URL 'http://localhost:11434/v1/chat/completions', USD_PER_MTOK_IN 0, USD_PER_MTOK_OUT 0);
-    -- OpenAI. In our October 2026 test it cost about 2.5 times as much as Jev and was less
-    -- accurate.
-    -- CREATE SECRET oai (TYPE typed_ai, PROVIDER 'openai', MODEL 'gpt-4o-mini',
-    --   API_KEY getenv('OPENAI_API_KEY'), USD_PER_MTOK_IN 0.15, USD_PER_MTOK_OUT 0.60);
 
     CREATE TABLE found AS FROM (VALUES
       ('insulin pen in a blue case', 'waiting room'),
@@ -44,12 +40,12 @@ docs:
     SELECT item, typed_prob(item, 'the owner needs this back today') AS urgent
     FROM found ORDER BY urgent DESC;
     -- insulin pen in a blue case                  0.64
-    -- wedding ring wrapped in a napkin            0.59
-    -- laptop with a school sticker                0.53
-    -- box of live crickets labelled lizard food   0.36
-    -- broken umbrella                             0.36
-    -- half-eaten sandwich                         0.27
-    -- cello in a hard case                        0.26
+    -- wedding ring wrapped in a napkin            0.61
+    -- laptop with a school sticker                0.56
+    -- box of live crickets labelled lizard food   0.33
+    -- broken umbrella                             0.31
+    -- half-eaten sandwich                         0.29
+    -- cello in a hard case                        0.27
 
     -- Pick a shelf; the options come from a table
     SELECT item, typed_pick(item, 'which shelf?', (SELECT list(name) FROM shelves)) AS shelf
@@ -72,32 +68,36 @@ docs:
     SELECT requests, printf('$%.5f', spent_usd) AS spent FROM typed_usage();
     -- 3   $0.00009
   extended_description: |
-    `typed_ai` lets you ask an AI simple questions about each row of a table, straight from SQL. It is built
-    for [TypeSafe Jev](https://docs.typesafe.ai), which in our tests (October 2026) gave the most accurate answers at
-    the lowest cost, since it answers many rows in one request. It also works with OpenAI, or with a free local AI on
-    your own computer through Ollama. New AI services work too, with no update needed, as long as they use
-    OpenAI's format and report how sure they are: point a secret at their web address.
+    Ask an AI simple questions about each row of a table, straight from SQL. One set of functions, your choice of
+    model:
+
+    | Model | `PROVIDER` | Photos | Find a thing in a photo | $ per million input tokens |
+    | --- | --- | --- | --- | --- |
+    | [TypeSafe Jev](https://docs.typesafe.ai) | `jev` | yes | yes | 0.042 |
+    | Google Decisions API (Gemini) | `gemini` | yes | no | 0.10 |
+    | OpenAI Decisions API | `openai_decisions` | yes | no | 0.10 |
+    | Any chat model with `logprobs`, such as a local Ollama | `openai` | no | no | yours |
 
     | Function | What you get back |
     | --- | --- |
-    | `typed_is(value, statement [, cutoff])` | true or false, for filtering with `WHERE` |
-    | `typed_prob(value, statement)` | how likely the statement is true, from 0 to 1 |
-    | `typed_pick(value, question, options)` | the best option; the options can come from a table, or be pictures |
-    | `typed_score(value, question, levels)` | a rating on your scale, e.g. 0 for the lowest level up to 3 |
-    | `typed_box(photo, target)` | where something is in a photo, and how sure (Jev only) |
-    | `typed_ask(value, question_json)` | the full answer, with the odds for every option |
-    | `typed_usage()` | what you have spent, your limit, and how many answers were reused for free |
+    | `typed_is(value, statement [, cutoff])` | true or false, for `WHERE` |
+    | `typed_prob(value, statement)` | how likely the statement is true, 0 to 1 |
+    | `typed_pick(value, question, options)` | the best option; options can come from a table |
+    | `typed_score(value, question, levels)` | a rating on your scale |
+    | `typed_box(photo, target)` | where something is in a photo (Jev only) |
+    | `typed_ask(value, question_json)` | the full answer with the odds |
+    | `typed_providers()` | what each model can do |
+    | `typed_usage()` | what you have spent |
 
-    `value` can be text, any other value, a whole row, or (new in 0.1.1, Jev only, in preview) a photo.
-
-    Safe by default:
+    `value` can be text, any other value, a whole row or a photo.
 
     - At most 1,000 rows per query and $1.00 in total, until you raise `typed_max_rows` or `typed_budget_usd`.
-    - `SET typed_dry_run = true` shows what a query would cost without asking the AI anything.
-    - If a job stops partway, the answers you paid for are kept. Run it again and you pay only for the rest.
+    - `SET typed_dry_run = true` prices a query without asking the AI anything.
+    - If a job stops partway, paid answers are kept. Run it again and pay only for the rest.
+    - A model may decline a row. `SET typed_on_stop = 'null'` leaves it empty and carries on.
+    - Each value you check is sent to the service you set up. For private data, use a local model.
 
-    Each value you check is sent to the AI service you set up. For private data, use a local model, so nothing
-    leaves your computer.
+    Full guide: [README](https://github.com/hfmsio/duckdb-typed-ai#readme).
 
     #### Audit an AI agent
 
@@ -121,31 +121,10 @@ docs:
     -- find a cheaper phone plan             0.19
     ```
 
-    #### Find private data before sharing
+    #### Photos
 
-    Jev and a local model both name the kind of private data. To keep the notes on your machine, run
-    `SET typed_profile = 'local'` first; the yes/no odds are less reliable on a small local model.
-
-    ```sql
-    CREATE TABLE notes AS FROM (VALUES
-      (1, 'Customer liked the new blue colour, wants it in size 10.'),
-      (2, 'Call Priya back on 07700 900123 after 5pm.'),
-      (3, 'Said she is on chemo, so deliveries must be left at the door.'),
-      (4, 'Paid with a card ending 4417, asked for a refund next month.'),
-      (5, 'Asked if the store opens on bank holidays.')) t(id, note);
-
-    SELECT id, typed_pick(note, 'what private data does this note contain?',
-      ['none', 'contact details', 'health', 'money']) AS found FROM notes;
-    -- 1 none   2 contact details   3 health   4 money   5 none
-    ```
-
-    #### Photos (new in 0.1.1, Jev only)
-
-    With Jev, a PNG or JPEG file is sent as a picture, so `read_blob` turns a folder of photos into rows. Each
-    side must be 280 to 1568 pixels; shrink big phone photos first with `magick mogrify -resize '1568x1568>' *.jpg`.
-    A 1024 x 768 photo costs about $0.0001. Photo support is a Jev preview, so its limits may change. Other
-    providers stop with a clear message instead of sending a photo. The community store has this version for
-    DuckDB 2.0 and later; older DuckDB gets 0.1.0, which cannot send photos.
+    `read_blob` turns a folder of photos into rows. Jev, Google and OpenAI read them. Jev takes sides of 280 to 1568
+    pixels and calls its photo support a preview. The store has photo support for DuckDB 2.0 and later.
 
     ```sql
     CREATE TABLE found AS SELECT parse_filename(filename, true) AS item, content FROM read_blob('found/*.jpg');
