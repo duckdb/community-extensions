@@ -74,6 +74,11 @@ do
       $DUCKDB_BINARY $DOCS/$extension.db -c "ATTACH 'post.db'; CREATE OR REPLACE TABLE functions AS FROM post.fun_no_overload GROUP BY ALL ORDER BY ALL;"
       $DUCKDB_BINARY $DOCS/$extension.db -c "ATTACH 'post.db'; CREATE OR REPLACE TABLE functions_overloads AS FROM post.fun_with_overload EXCEPT FROM post.fun_no_overload GROUP BY ALL ORDER BY ALL;"
       $DUCKDB_BINARY $DOCS/$extension.db -c "ATTACH 'pre.db'; ATTACH 'post.db'; CREATE OR REPLACE TABLE new_settings AS FROM ( SELECT * EXCLUDE (value) FROM post.settings ORDER BY name) EXCEPT (SELECT * EXCLUDE (value) FROM pre.settings ORDER BY name) ORDER BY name;"
+      # Some settings default to a value computed at load time, which would change the page on every docs update.
+      # Show a fixed example value for these instead.
+      if [ "$extension" = "boilstream" ]; then
+         $DUCKDB_BINARY $DOCS/$extension.db -c "UPDATE new_settings SET typed_value = CASE name WHEN 'quack_default_client_id' THEN '7c45914d-0725-462d-84d7-08a5f4282ae0'::VARIANT WHEN 'quack_loaded_at_us' THEN 1796852880210085::BIGINT::VARIANT END WHERE name IN ('quack_default_client_id', 'quack_loaded_at_us');"
+      fi
       $DUCKDB_BINARY $DOCS/$extension.db -c "ATTACH 'pre.db'; ATTACH 'post.db'; CREATE OR REPLACE TABLE description AS FROM ( SELECT * EXCLUDE (install_path, loaded, installed) FROM post.extensions ORDER BY extension_name) EXCEPT (SELECT * EXCLUDE (install_path, loaded, installed) FROM pre.extensions ORDER BY extension_name) ORDER BY extension_name;"
       $DUCKDB_BINARY $DOCS/$extension.db -c "ATTACH 'pre.db'; ATTACH 'post.db'; CREATE OR REPLACE TABLE types AS FROM ( SELECT type_name, type_size, logical_type, type_category, internal FROM post.types ORDER BY ALL) EXCEPT (SELECT type_name, type_size, logical_type, type_category, internal FROM pre.types ORDER BY ALL) ORDER BY type_name;"
 
