@@ -8,11 +8,11 @@ extension:
   maintainers:
     - YimingQiao
   opt_in_platforms: "osx_amd64;windows_arm64"
-  excluded_platforms: "linux_amd64_musl;linux_arm64_musl;windows_amd64_mingw;windows_amd64_rtools;wasm_mvp;wasm_eh;wasm_threads"
+  excluded_platforms: "linux_amd64_musl;linux_arm64_musl;windows_amd64_mingw;windows_amd64_rtools;wasm_mvp;wasm_threads"
 
 repo:
   github: YimingQiao/duckdb-tencentcloud
-  ref: ae0654d80aadea29970affb7d19f57944d1756e5
+  ref: 2aebbbe0c35742de50884e1ec6a0f2017ba5bd6b
   variegata: 3228dc036ba9ea8345ad7888579dc42bc161f154
 
 docs:
@@ -21,7 +21,7 @@ docs:
     LOAD tencentcloud;
     LOAD httpfs;
 
-    -- Configure a Tencent Cloud identity with access to your bucket.
+    -- Native clients can use credential_chain. In a browser, use config with temporary credentials.
     CREATE SECRET cos_data (
         TYPE cos, PROVIDER credential_chain,
         REGION 'ap-guangzhou',
