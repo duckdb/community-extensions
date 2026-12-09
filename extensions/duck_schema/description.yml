@@ -1,0 +1,48 @@
+extension:
+  name: duck_schema
+  description: Per-table schema evolution management with versioned roll-forward, rollback, and replay SQL
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads"
+  maintainers:
+    - dentiny
+
+repo:
+  github: dentiny/duckdb_schema_management
+  ref: 19f7367b59c03945600803868ac9b4ff83bf22ce
+
+docs:
+  hello_world: |
+    -- Evolve v0 -> v1: create table with paired roll-forward and rollback SQL
+    CALL duck_schema_evolve(
+        'users',
+        'CREATE TABLE users (id INTEGER, name VARCHAR);',
+        'DROP TABLE users;'
+    );
+
+    -- Evolve v1 -> v2: add column
+    CALL duck_schema_evolve(
+        'users',
+        'ALTER TABLE users ADD COLUMN email VARCHAR;',
+        'ALTER TABLE users DROP COLUMN email;'
+    );
+
+    -- Rollback 1 version (v2 -> v1), preserving stored SQL
+    CALL duck_schema_rollback('users', 1);
+
+    -- Replay stored version (v1 -> v2)
+    CALL duck_schema_evolve('users');
+
+    -- Inspect version history and captured table definitions
+    SELECT version, status, table_definition
+    FROM _duck_schema.table_versions
+    WHERE target_table = 'users'
+    ORDER BY version;
+  extended_description: |
+    duck_schema is a DuckDB extension for managing per-table schema evolution.
+    Each table version stores its roll-forward SQL, rollback SQL, and resulting
+    table DDL snapshot in a dedicated `_duck_schema.table_versions` metadata table.
+    Supports inline SQL and `.sql` file inputs, atomic N-version rollbacks, and
+    replaying stored versions up to a target version.
