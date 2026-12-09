@@ -14,7 +14,8 @@ extension:
 
 repo:
   github: Giangblackk/duckdb-spark
-  andium: 02d91a0524ac247e4033840c7fe9a3387b7c4f65
+  andium: 14d615e4c62d5cbefe91bd9ba1b6d476b304962a
+  variegata: 03c9deb91ec3d8fa9ce315af79a16971b7ce0b9d
 
 docs:
   hello_world: |
