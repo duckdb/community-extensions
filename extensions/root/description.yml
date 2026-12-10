@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: LordVitiate/root4duckdb
-  ref: 43298969d079cd380cd1cd5ad9b7c75f08eeed86
+  ref: 9d3fc05430fe44050e88697c1513fe8f3611f171
   variegata: bf55e4cd5491d9cc69e1d569009748ce457fe679
 
 docs:
