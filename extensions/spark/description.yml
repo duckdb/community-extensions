@@ -1,7 +1,7 @@
 extension:
   name: spark
   description: Integrates DuckDB with Apache Spark via Spark Connect, allowing direct access to Spark Ecosystem
-  version: 0.1.0
+  version: 0.1.1
   language: C++
   build: cmake
   license: MIT
@@ -14,8 +14,9 @@ extension:
 
 repo:
   github: Giangblackk/duckdb-spark
-  andium: 14d615e4c62d5cbefe91bd9ba1b6d476b304962a
-  variegata: 03c9deb91ec3d8fa9ce315af79a16971b7ce0b9d
+  andium: 712585a6ae899182344546ff78cb3d9d61419736
+  variegata: 8c9da319dbcfb1862784a835041e1fe1ff5999fd
+  ref: e97d5e58d4e62e8951f3b5970309182a99b48633
 
 docs:
   hello_world: |
@@ -73,6 +74,6 @@ docs:
     D DETACH sc;
 
   extended_description: |
-    This community-maintained extension allows DuckDB to connect to Apache Spark using the Spark Connect Protocol.
+    This community-maintained extension allows DuckDB to connect to Apache Spark using the Spark Connect Protocol (currently support upto version 3.5 of Spark Connect Protocol).
     It enables users to read, write, and manage their Lakehouse datasets/tables directly from DuckDB using standard SQL queries.
     For detailed setup and usage instructions, visit the [extension repository](https://github.com/Giangblackk/duckdb-spark).
