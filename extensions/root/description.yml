@@ -1,7 +1,7 @@
 extension:
   name: root
   description: Query CERN ROOT files directly from DuckDB. Explore TTrees, nested C++ objects and histograms, analyze selected event data, and build reusable indexes without converting the original ROOT files.
-  version: 3.11.0
+  version: 3.12.0
   language: C++
   build: cmake
   license: MIT
@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: LordVitiate/root4duckdb
-  ref: e2d5b93038f3f0016d6fdaa8525605a506c97508
+  ref: 43298969d079cd380cd1cd5ad9b7c75f08eeed86
   variegata: bf55e4cd5491d9cc69e1d569009748ce457fe679
 
 docs:
