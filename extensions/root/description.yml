@@ -19,254 +19,298 @@ docs:
   hello_world: |
     INSTALL root FROM community;
     LOAD root;
-    
-    SELECT * FROM read_root('/data/events.root');
-    
-    SELECT entry_id, vecTrack_idx, chi2tot
-    FROM read_root(
-        '/data/events.root',
-        dictionary := '/data/libExperiment.so',
-        path_prefix := '/PaEvent/vecTrack'
-    )
-    WHERE entry_id BETWEEN 1000 AND 2000
+
+    SELECT * FROM read_root('events.root');
+    SELECT * FROM root_describe('events.root', '/Events');
+
+    SELECT entry_id, energy
+    FROM read_root('events.root', path_prefix := '/Events')
+    WHERE energy > 10
     LIMIT 20;
 
   extended_description: |
-    # ROOT4DuckDB — Query CERN ROOT Data Directly with SQL
-    
-    ## Quick start
-    
-    Install and load ROOT4DuckDB:
-    
+    # ROOT4DuckDB — Query CERN ROOT data directly with SQL
+
+    ROOT4DuckDB lets you read and analyze ROOT files directly in DuckDB using standard SQL. There is no need to convert your ROOT files, import them into a database, or write a separate C++ program for each analysis.
+
+    A compatible CERN ROOT installation is required.
+
+    ## What is inside a ROOT file?
+
+    Suppose we have a file called `events.root`. To explore its contents:
+
     ```sql
-    INSTALL root FROM community;
-    LOAD root;
+    SELECT * FROM read_root('events.root');
     ```
-    
-    Explore the contents of a ROOT file:
-    
+
+    A ROOT file contains a hierarchy of objects, similar to folders and files:
+
+    ```text
+    events.root
+    └── Events
+        ├── event_id
+        ├── energy
+        └── momentum
+    ```
+
+    Here, `Events` is a ROOT tree (TTree) containing event data. Its branches contain the individual quantities.
+
+    A path is the address of an object inside the ROOT file. For example, `/Events/energy` identifies the energy branch of the Events tree.
+
+    To inspect the tree:
+
     ```sql
-    SELECT * FROM read_root('/data/events.root');
+    SELECT * FROM root_describe('events.root', '/Events');
     ```
-    
-    This lists the available top-level objects and paths. You can then inspect an object, select an individual field, or query a collection as a relational dataset.
-    
-    ROOT4DuckDB works with existing ROOT files. No import or conversion step is required.
-    
-    ## Explore ROOT objects and their structure
-    
-    ROOT files may contain primitive TTree branches or complex experiment-specific C++ objects with nested collections.
-    
-    Start by discovering the available content:
-    
-    ```sql
-    SELECT * FROM read_root('/data/events.root');
-    ```
-    
-    To inspect the structure of an experiment-specific object, load its matching ROOT dictionary and use `root_describe`:
-    
-    ```sql
-    SELECT path, name, root_type, kind, is_container
-    FROM root_describe(
-        '/data/events.root',
-        '/PaEvent/vecTrack',
-        dictionary := '/data/libExperiment.so'
-    );
-    ```
-    
-    This shows which members are available, their ROOT types, and whether they represent collections or primitive values.
-    
-    The `PaEvent` paths in this documentation illustrate COMPASS-style event data. Other experiments use their own object names, dictionaries and layouts.
-    
-    ## Read selected event data
-    
-    You do not need to decode every member of an event object to analyze one quantity.
-    
-    For example, read the track-fit chi-square values from a nested track collection:
-    
-    ```sql
-    SELECT entry_id, vecTrack_idx, chi2tot
-    FROM read_root(
-        '/data/events.root',
-        dictionary := '/data/libExperiment.so',
-        path_prefix := '/PaEvent/vecTrack'
-    )
-    WHERE entry_id BETWEEN 1000 AND 2000
-    LIMIT 20;
-    ```
-    
-    Here:
-    
-    - `entry_id` identifies the event within the ROOT file.
-    - `vecTrack_idx` identifies the track within that event.
-    - `chi2tot` is the selected track quantity.
-    - `path_prefix` selects the logical field to read.
-    - `dictionary` provides the C++ class information needed for experiment-specific objects.
-    
-    Nested ROOT collections are flattened into relational rows while preserving their event and collection indices.
-    
-    Primitive TTree branches and supported histogram objects generally do not require experiment-specific dictionaries.
-    
-    ### Analyze values with SQL
-    
-    Once a ROOT field is exposed as a DuckDB relation, standard SQL operations become available:
-    
-    ```sql
-    SELECT
-        count(*) AS tracks,
-        avg(chi2tot) AS mean_chi2,
-        min(chi2tot) AS min_chi2,
-        max(chi2tot) AS max_chi2
-    FROM read_root(
-        '/data/events.root',
-        dictionary := '/data/libExperiment.so',
-        path_prefix := '/PaEvent/vecTrack'
-    )
-    WHERE chi2tot < 100;
-    ```
-    
-    Selections, aggregations, grouping and relational operations can be expressed without writing a dedicated ROOT event loop for each analysis.
-    
-    ## Analyze multiple ROOT files
-    
-    ROOT4DuckDB accepts individual files, directories, filename patterns and file manifests.
-    
-    ```sql
-    SELECT
-        source_id,
-        count(DISTINCT entry_id) AS events,
-        count(*) AS tracks
-    FROM read_root(
-        '/data/run*.root',
-        dictionary := '/data/libExperiment.so',
-        path_prefix := '/PaEvent/vecTrack'
-    )
-    GROUP BY source_id
-    ORDER BY source_id;
-    ```
-    
-    The `source_id` and `source_path` columns identify the source file when multiple files are read.
-    
-    ROOT4DuckDB supports parallel reading and can reduce unnecessary data decoding through field selection and entry-range filtering. The actual performance depends on the ROOT layout, storage system and selection conditions.
-    
-    ## Query ROOT histograms
-    
-    Supported `TH1`, `TH2`, `TH3` and `TProfile` objects can also be accessed as SQL relations.
-    
-    For example, read the bins of a one-dimensional histogram:
-    
-    ```sql
-    SELECT x_low, x_high, content, error
-    FROM read_root(
-        '/data/histograms.root',
-        path_prefix := '/analysis/mass/bins'
-    )
-    ORDER BY x_low;
-    ```
-    
-    Depending on the histogram type and selected view, ROOT4DuckDB exposes bin contents, uncertainties, axis information and histogram metadata.
-    
-    This allows histogram contents to participate in SQL-based inspection and analysis.
-    
-    ## Build reusable indexes for larger datasets
-    
-    Direct reading does not require an index. For repeated analyses of many ROOT files, however, ROOT4DuckDB can build persistent metadata to identify which files, baskets and event ranges may contain the requested values.
-    
-    Indexing stores metadata separately from the original ROOT files. The event payloads are not converted or duplicated.
-    
-    For example:
-    
-    ```sql
-    SELECT file_path, entries, flattened_values, status
-    FROM root_build_dataset_index(
-        '/data/run*.root',
-        'PaEvent',
-        '[
-            "/PaEvent/vecTrack/chi2tot",
-            "/PaEvent/vecTrack/xx0"
-        ]',
-        '/data/root-index',
-        dictionary := '/data/libExperiment.so',
-        catalog_mode := 'sqlite',
-        index_threads := 8,
-        max_in_flight_files := 4
-    );
-    ```
-    
-    This creates a reusable index for two track quantities.
-    
-    The metadata may include physical ROOT basket locations, event ranges, numerical statistics and Bloom filters. These help identify potentially relevant data before the original events are decoded.
-    
-    The SQLite catalog mode publishes versioned metadata through Apache Iceberg. The original ROOT event data remain in ROOT format.
-    
-    ### Query an indexed dataset
-    
-    Once the index has been created, use `read_root_dataset`:
-    
-    ```sql
-    SELECT source_id, entry_id, vecTrack_idx, value AS chi2tot
-    FROM read_root_dataset(
-        '/data/root-index',
-        '/PaEvent/vecTrack/chi2tot',
-        dictionary := '/data/libExperiment.so'
-    )
-    WHERE value < 10;
-    ```
-    
-    Unlike a simple unindexed scan, an indexed query can use stored metadata to exclude irrelevant ROOT files, baskets and entry ranges.
-    
-    Indexing is optional and is most useful when a dataset will be queried repeatedly or when selective queries can avoid substantial reading.
-    
-    ## Inspect dataset statistics without rescanning ROOT files
-    
-    ROOT4DuckDB can answer some questions directly from stored index metadata:
-    
+
+    You can explore the file step by step without knowing its structure in advance.
+
+    ## Read and analyze data
+
+    To read the energy branch:
+
     ```sql
     SELECT *
-    FROM root_dataset_stats(
+    FROM read_root('events.root', path_prefix := '/Events/energy');
+    ```
+
+    The `path_prefix` parameter selects the part of the ROOT file to read.
+
+    Use ordinary SQL to select and analyze quantities from the tree:
+
+    ```sql
+    SELECT count(*), avg(energy), min(energy), max(energy)
+    FROM read_root('events.root', path_prefix := '/Events')
+    WHERE energy > 10;
+    ```
+
+    ROOT4DuckDB reads the required data directly from the original file.
+
+    ## Nested objects and collections
+
+    An event may contain several tracks, each with its own momentum, fit quality and measurements. Consider a file containing an Event object with a collection called Tracks:
+
+    ```text
+    Event
+    ├── run
+    └── Tracks
+        ├── Track 0
+        │   ├── momentum
+        │   └── chi2
+        └── Track 1
+            ├── momentum
+            └── chi2
+    ```
+
+    ROOT4DuckDB exposes such a collection as a table while preserving the relationship between each track and its event.
+
+    For primitive branches and supported standard ROOT objects, no additional dictionary is usually needed. For custom C++ classes, supply the corresponding ROOT dictionary library, which provides information about the classes.
+
+    ```sql
+    SELECT entry_id, Tracks_idx, momentum, chi2
+    FROM read_root(
+        'events.root',
+        dictionary := 'libEvent.so',
+        path_prefix := '/Event/Tracks'
+    )
+    WHERE chi2 < 10;
+    ```
+
+    An illustrative result:
+
+    | entry_id | Tracks_idx | momentum | chi2 |
+    | ---: | ---: | ---: | ---: |
+    | 0 | 0 | 12.5 | 1.2 |
+    | 0 | 1 | 23.1 | 0.9 |
+    | 1 | 0 | 18.7 | 1.5 |
+    | 2 | 0 | 31.2 | 2.1 |
+    | 2 | 1 | 14.6 | 1.3 |
+
+    The `entry_id` column is the entry number in the ROOT tree; `Tracks_idx` is the position of a track within that entry. Object names, field names and dictionary libraries depend on the input file.
+
+    ## Work with multiple files
+
+    ROOT4DuckDB supports individual files, directories, filename patterns and file lists.
+
+    ```sql
+    SELECT source_id, count(*), avg(energy)
+    FROM read_root('/data/run*.root', path_prefix := '/Events')
+    GROUP BY source_id;
+    ```
+
+    The files are read in parallel. The original data are neither merged nor converted. The `source_id` and `source_path` columns identify the source file.
+
+    ## Read histograms
+
+    ROOT4DuckDB supports histogram families including TH1, TH2, TH3 and TProfile.
+
+    ```sql
+    SELECT x_low, x_high, content, error
+    FROM read_root('histograms.root', path_prefix := '/mass/bins');
+    ```
+
+    For a one-dimensional histogram, each bin is represented by a separate row, containing its lower and upper boundaries, content and uncertainty. For example:
+
+    | x_low | x_high | content | error |
+    | ---: | ---: | ---: | ---: |
+    | 0.0 | 0.1 | 120 | 10.95 |
+    | 0.1 | 0.2 | 156 | 12.49 |
+    | 0.2 | 0.3 | 189 | 13.75 |
+
+    Histogram contents can be filtered, compared and used in other SQL queries. Axis information and metadata are also available through supported histogram views.
+
+    ## Index large datasets
+
+    Repeatedly reading thousands of ROOT files can be expensive. ROOT4DuckDB can build a reusable index containing information about the location and contents of the data: entry ranges, counts, minimum and maximum values, physical basket locations and Bloom filters.
+
+    For example, a query looking for energies above 100 does not need to read a data block whose maximum energy is below 100.
+
+    ### Build an index
+
+    ```sql
+    SELECT *
+    FROM root_build_index(
+        '/data/run*.root',
+        'Events',
+        '/Events/energy',
         '/data/root-index',
-        '/PaEvent/vecTrack/chi2tot'
+        catalog_mode := 'sqlite'
     );
     ```
-    
-    This returns information such as the total value count, null and non-finite counts, minimum and maximum values, and basket statistics without rereading the original event payloads.
-    
-    You can also inspect published Iceberg metadata:
-    
+
+    The extension automatically selects the indexing concurrency using DuckDB's thread settings, available memory and the input files.
+
+    The index stores metadata, not a copy of the event data. The original ROOT files remain unchanged.
+
+    ### Query indexed data
+
     ```sql
+    SELECT *
+    FROM read_root_dataset('/data/root-index', '/Events/energy')
+    WHERE value > 100;
+    ```
+
+    The index helps exclude unnecessary files, baskets and entry ranges before decoding the data.
+
+    ### Update an index
+
+    When new files or fields become available, it is not necessary to rebuild the entire index. ROOT4DuckDB supports incremental extension, refresh and replacement of existing sources, reusing unchanged parts.
+
+    Apache Iceberg stores versioned index metadata. This enables snapshot-consistent queries, snapshot retention and recovery of interrupted publication operations.
+
+    ## SQL query optimization
+
+    ROOT4DuckDB adds optimizations that use the structure of scientific data, in addition to the standard DuckDB query optimizer.
+
+    ### JOIN
+
+    Different fields may describe the same object. ROOT4DuckDB preserves event identifiers and nested collection positions, allowing eligible joins to use this information to reduce the work required to connect related data.
+
+    ### GROUP BY
+
+    Scientific analysis often involves grouping measurements or tracks by event. For example, consider an index named `/data/track-index` built for the nested path `/Event/Tracks/momentum` using the corresponding ROOT dictionary.
+
+    ```sql
+    SELECT event_fk, count(*), avg(value)
+    FROM read_root_dataset(
+        '/data/track-index', '/Event/Tracks/momentum',
+        dictionary := 'libEvent.so'
+    )
+    GROUP BY event_fk;
+    ```
+
+    For eligible queries, ROOT4DuckDB automatically uses the existing hierarchy of the indexed data to reduce global aggregation overhead and bound intermediate aggregation state.
+
+    ### COUNT(*)
+
+    ```sql
+    SELECT count(*)
+    FROM read_root_dataset('/data/root-index', '/Events/energy');
+    ```
+
+    When the exact number of values is available in the index and the query is eligible, the result can be obtained directly from metadata without opening the original ROOT files or iterating through every row.
+
+    ### Experimental graph-inspired optimization
+
+    Scientific data often contain related objects: events, tracks, particles, vertices and measurements.
+
+    ROOT4DuckDB can propagate correlated selection keys between related data sources during query execution. This can eliminate unnecessary combinations of objects before they are processed.
+
+    Enable this experimental optimizer with:
+
+    ```sql
+    SET root_graph_selection = true;
+    ```
+
+    Queries still use standard SQL. No separate graph database or graph query language is required.
+
+    ## Inspect index statistics
+
+    ```sql
+    SELECT *
+    FROM root_dataset_stats('/data/root-index', '/Events/energy');
+
     SELECT *
     FROM root_iceberg_catalog('/data/root-index');
     ```
-    
-    ## SQL function reference
-    
+
+    Stored statistics and published catalog metadata can be inspected without rescanning the original event payloads.
+
+    ## Performance and diagnostics
+
+    ROOT4DuckDB combines parallel reading, field and entry selection, asynchronous basket prefetching, accelerated ZLIB decompression with libdeflate when available, streaming of large collections, memory-aware scheduling and structure-aware SQL optimization.
+
+    Actual performance depends on the ROOT file layout, compression, storage and query conditions.
+
+    ```sql
+    EXPLAIN ANALYZE
+    SELECT *
+    FROM read_root('events.root', path_prefix := '/Events')
+    WHERE energy > 100;
+    ```
+
+    Query profiling can include additional information about ROOT I/O, basket access, decompression and decoded values.
+
+    ## Recommended runtime configuration
+
+    For large memory-intensive workloads, consider using jemalloc as an optional process-wide allocator.
+
+    On CERN EL9:
+
+    ```bash
+    LD_PRELOAD=/lib64/libjemalloc.so.2 duckdb
+    ```
+
+    On Ubuntu:
+
+    ```bash
+    LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libjemalloc.so.2 duckdb
+    ```
+
+    Install jemalloc first if it is not available. The ROOT4DuckDB startup banner reports the actual providers of malloc and free. No extension rebuild is required, and DuckDB's internal allocator is retained. The benefits depend on the workload.
+
+    ## Main functions
+
     | Function | Purpose |
-    |---|---|
-    | `read_root` | Explore and read ROOT files, branches, nested objects and histograms |
-    | `root_describe` | Inspect the structure and members of ROOT C++ objects |
-    | `root_build_index` | Build reusable indexes and metadata for ROOT datasets |
-    | `root_build_dataset_index` | Production-facing interface for ROOT dataset indexing |
-    | `read_root_dataset` | Query indexed ROOT data with metadata-based pruning |
-    | `root_dataset_stats` | Retrieve stored statistics without reading event payloads |
-    | `root_iceberg_catalog` | Inspect published Apache Iceberg metadata |
-    
-    ## Reading modes and compatibility
-    
-    ROOT4DuckDB supports two complementary approaches to reading structured ROOT data:
-    
-    - **Serialized reading** accesses selected supported values directly from ROOT's stored baskets.
-    - **Object reading** reconstructs C++ objects through ROOT and traverses their members.
-    
-    The default `reader_mode := 'auto'` selects the supported approach and falls back to object reading when necessary.
-    
-    A compatible CERN ROOT runtime is required. Experiment-specific C++ objects may require matching ROOT dictionaries and compatible libraries.
-    
-    Availability of prebuilt extensions depends on the DuckDB release and operating-system platform. Refer to the compatibility matrix above for published binaries.
-    
-    ## Documentation and examples
-    
-    - [Source repository](https://github.com/LordVitiate/root4duckdb)
-    - [Complete SQL interface](https://github.com/LordVitiate/root4duckdb/blob/main/docs/sql-interface.md)
+    | --- | --- |
+    | `read_root` | Explore and read ROOT data |
+    | `root_describe` | Inspect the structure of ROOT objects |
+    | `root_build_index` | Build a reusable index |
+    | `root_build_dataset_index` | Index a dataset of ROOT files |
+    | `read_root_dataset` | Query indexed ROOT data |
+    | `root_dataset_stats` | Read statistics from the index |
+    | `root_iceberg_catalog` | Inspect the Iceberg metadata catalog |
+
+    ## Compatibility
+
+    Supported ROOT layouts include TTrees, TDirectories, primitive branches, nested C++ objects, STL collections, TClonesArray, fixed- and variable-length arrays, histograms and selected legacy storage formats.
+
+    ROOT4DuckDB is developed and tested using scientific datasets, including CERN Open Data. Custom classes may require their matching dictionaries. A compatible ROOT runtime is necessary; refer to the build guide and compatibility matrix for available binaries.
+
+    ## Documentation
+
+    - [Source code](https://github.com/LordVitiate/root4duckdb)
+    - [Releases](https://github.com/LordVitiate/root4duckdb/releases)
+    - [SQL interface](https://github.com/LordVitiate/root4duckdb/blob/main/docs/sql-interface.md)
     - [ROOT reading architecture](https://github.com/LordVitiate/root4duckdb/blob/main/docs/root-reading-pipeline.md)
     - [Build and installation guide](https://github.com/LordVitiate/root4duckdb/blob/main/docs/building-from-source.md)
-    - [Multi-file performance measurements](https://github.com/LordVitiate/root4duckdb/blob/main/docs/direct-multifile-scan.md)
