@@ -13,6 +13,7 @@ repo:
   github: hfmsio/duckdb-typed-ai
   ref: eac9b0f12ba1adf26b7ab38322b4eb5b837b02a0
   ref_next: eac9b0f12ba1adf26b7ab38322b4eb5b837b02a0
+  variegata: eac9b0f12ba1adf26b7ab38322b4eb5b837b02a0
 
 docs:
   hello_world: |
