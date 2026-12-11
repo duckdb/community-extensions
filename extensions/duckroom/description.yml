@@ -1,0 +1,66 @@
+extension:
+  name: duckroom
+  description: Query image metadata with SQL - camera, settings, time, GPS, XMP and AI/C2PA provenance labels of JPEG and PNG files.
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  maintainers:
+    - minhh-nguyen
+
+repo:
+  github: minhh-nguyen/duckroom
+  ref: 6f4dd817d50a190953fac49ad94fa2dac3598922
+
+docs:
+  hello_world: |
+    INSTALL duckroom FROM community;
+    LOAD duckroom;
+
+    -- One row per image file; globs, ** and ~ work
+    SELECT filename, device, lens, taken_at, width, height
+    FROM read_exif('~/Pictures/**/*') WHERE format = 'jpeg';
+
+    -- Which devices took how many photos?
+    SELECT device, count(*) AS photos FROM read_exif('~/Pictures/**/*')
+    GROUP BY device ORDER BY photos DESC;
+
+    -- Which downloaded images declare that they were made with AI?
+    SELECT filename, source_type, generator FROM read_exif('~/Downloads/**/*')
+    WHERE source_type ILIKE '%trainedAlgorithmicMedia';
+
+    -- Images already stored as BLOBs
+    SELECT filename, image_metadata(content).device FROM read_blob('~/Pictures/*.jpg');
+
+  extended_description: |
+    `duckroom` reads image metadata straight from files, with no import step and
+    no external dependencies: the JPEG and PNG parsers are written for this extension.
+
+    ### Functions
+
+    | Function | What it does |
+    | --- | --- |
+    | `read_exif(pattern)` | table function: one row per file matching a path or glob, read on several threads |
+    | `image_metadata(blob)` | scalar function: the same fields as a `STRUCT`, for image bytes in a `BLOB` |
+
+    ### Columns
+
+    | Group | Columns |
+    | --- | --- |
+    | File | `filename`, `size`, `format`, `width`, `height`, `orientation` |
+    | Camera | `brand`, `device`, `lens`, `software` |
+    | Settings | `iso`, `f_number`, `exposure_time`, `focal_length`, `flash` |
+    | Time and place | `taken_at`, `taken_at_utc`, `latitude`, `longitude`, `altitude` |
+    | XMP | `title`, `author`, `keywords` |
+    | Provenance | `has_c2pa`, `source_type`, `generator` |
+
+    The provenance columns report what a file declares about itself (C2PA Content
+    Credentials, IPTC digital source type such as `trainedAlgorithmicMedia`). They
+    are labels, not AI detection: C2PA signatures are not verified, and a missing
+    label proves nothing.
+
+    ### Limitations
+
+    JPEG and PNG only for now; HEIC and WebP files get `format = NULL`. Metadata is
+    read before the image data and within the first 4 MB of a file. See the
+    [README](https://github.com/minhh-nguyen/duckroom) for every column and limitation.
