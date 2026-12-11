@@ -1,7 +1,7 @@
 extension:
   name: ai
   description: "Call LLMs from SQL to classify, summarize, extract typed fields, embed and search text, or query your tables, with local models or 35+ hosted APIs"
-  version: 0.9.3
+  version: 0.10.0
   language: C++
   build: cmake
   license: MIT
@@ -11,10 +11,15 @@ extension:
 
 repo:
   github: leonardovida/duckdb-ai
-  ref: 169fd10a5ff33a457b82051ccb4203ef4586988d
+  ref: 550e5268d25d7547d235defb436edd1b8441cb08
 
 docs:
   hello_world: |
+    -- Inspect built-in models and preview a decision without a key or a model server.
+    SELECT provider, model FROM ai_model_catalog() WHERE task = 'decision' AND is_default;
+    SELECT ai_decision_request_json('Please refund me.',
+        {refund: 'Is the customer asking for a refund?'}, provider := 'openai');
+
     -- 1. Choose where the model runs.
     --    Local: any model server on your machine, so data never leaves it. This example uses
     --    Ollama with its default model (`ollama pull llama3.2`); llama.cpp, LM Studio and vLLM work too.
@@ -50,7 +55,7 @@ docs:
     FROM ai_usage_summary();
   extended_description: |
     The `ai` extension brings language models into DuckDB SQL. Point a function at a column and it calls
-    the model once per row, several rows at a time, and returns an ordinary DuckDB value (`VARCHAR`,
+    the model for the selected inputs and returns an ordinary DuckDB value (`VARCHAR`,
     `BOOLEAN`, `DOUBLE`, a typed `STRUCT`, a `LIST` or an embedding) that you can filter, join, aggregate
     and save like any other column.
 
@@ -62,7 +67,8 @@ docs:
       (pydantic schemas work), `ai_filter` a `BOOLEAN`, `ai_score` a `DOUBLE` from 0 to 1, and
       `ai_complete_json` validated JSON.
     - Ask several typed questions per row with decision models: `ai_decide` returns probabilities and
-      confidences from TypeSafe Jev, Cloudflare Clef, Perplexity or a local decision model.
+      confidences from OpenAI Decisions, TypeSafe Jev, Cloudflare Clef, Perplexity or a local model.
+      Set `include_probabilities := true` to access choice and score distributions as SQL maps.
     - Search by meaning: `ai_embed`, `ai_similarity` and `ai_rerank`, with `ai_generate_chunks` and
       `ai_prep_search` to split long documents.
     - Summarize groups with the `ai_agg` and `ai_summarize_agg` aggregates.
@@ -83,8 +89,8 @@ docs:
       Loading the extension makes no network calls, and `allowed_hosts` limits where data can be sent.
     - `ai_completion_request_json` shows a request without sending it. `ai_usage()` and
       `ai_usage_summary()` track calls, tokens, failures and estimated cost.
-    - Per-row error handling (`on_error := 'null'`, `ai_try_complete`), retries with backoff, rate and
-      concurrency limits, and an opt-in response cache keep long batch runs predictable.
+    - Use `return_result := true` to save a typed value, error, provider and model together. Retry rows
+      with `r.error IS NOT NULL` and keep successful results without repeating model calls.
 
     **Learn more**
 
