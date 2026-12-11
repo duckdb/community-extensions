@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: nikmarch/open-data-duck
-  ref: 5e5d5fc46a2e215c3175a84d26f48e12a1a49a49
+  ref: c5b2f36a732d353b43300f1f9d03c0f51d127629
 
 docs:
   hello_world: |
