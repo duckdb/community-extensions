@@ -14,6 +14,7 @@ repo:
   github: "alitrack/duckdb-privacy"
   ref: "a3175e255d60c903559e0d5ad061cde87042a4a3"
   variegata: "a3175e255d60c903559e0d5ad061cde87042a4a3"
+  ref_next: "a3175e255d60c903559e0d5ad061cde87042a4a3"
 
 docs:
   hello_world: |
