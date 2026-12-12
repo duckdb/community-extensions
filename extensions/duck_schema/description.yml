@@ -1,7 +1,7 @@
 extension:
   name: duck_schema
   description: Per-table schema evolution management with versioned roll-forward, rollback, and replay SQL
-  version: 0.1.0
+  version: 0.2.0
   language: C++
   build: cmake
   license: MIT
