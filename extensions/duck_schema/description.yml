@@ -11,8 +11,8 @@ extension:
 
 repo:
   github: dentiny/duckdb_schema_management
-  ref: 19f7367b59c03945600803868ac9b4ff83bf22ce
-  variegata: bbe3ae0d6d0b5639d29e17e760275ec34e4c073b
+  ref: 19845048cc85dc00c401c657a2e3de16e9c72b42
+  variegata: 209d405b8d44448bfef95c547e6e59e6656dd001
 
 docs:
   hello_world: |
