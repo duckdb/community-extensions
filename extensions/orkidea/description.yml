@@ -1,7 +1,7 @@
 extension:
   name: orkidea
   description: Read, write, upsert, and alter Oracle Database tables through a Rust ADBC driver, with no Oracle client
-  version: '0.4.1'
+  version: '0.4.2'
   language: C++
   build: cmake
   license: Apache-2.0
@@ -13,8 +13,8 @@ extension:
 
 repo:
   github: Tnsor-Labs/duckdb-orkidea
-  # The commit tagged v0.4.1, built for DuckDB v2.0.0.
-  ref: 9991acda12c087ce933c0cea941f95abe4d43680
+  # The commit tagged v0.4.2, built for DuckDB v2.0.0.
+  ref: d185e9258dead97f93f1be1b7d62c0ef30385458
 
 docs:
   hello_world: |
