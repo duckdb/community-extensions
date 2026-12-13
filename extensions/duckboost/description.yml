@@ -4,12 +4,12 @@
 #   extensions/duckboost/docs/function_descriptions.csv
 # so the community “Added Functions” table is populated.
 #
-# duckboost 0.1.0 targets DuckDB 2.0.1 LTS. The catalog selects its own engine.
+# duckboost 0.1.1 targets DuckDB 2.0.1 LTS. The catalog selects its own engine.
 
 extension:
   name: duckboost
   description: SQL-native histogram GBDT in DuckDB with vendor dump import and plain-SQL export
-  version: 0.1.0
+  version: 0.1.1
   language: C++
   build: cmake
   license: MIT
@@ -20,8 +20,8 @@ extension:
 
 repo:
   github: JavOrraca/duckboost
-  # Peeled commit of the annotated v0.1.0 release tag.
-  ref: 0ef5c3ef8fd058b4e56f518ad12ced3c2437a2e3
+  # Peeled commit of the annotated v0.1.1 release tag.
+  ref: b0703a81cd335abbb7f232aa05faea402fe64be3
 
 docs:
   # Mirrors the Getting Started penguins first-model loop. Uses a public raw URL so the
