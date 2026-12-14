@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: dentiny/duckdb_agent_runs
-  ref: 3fb6728e8e045b87b24d9f171de338329aef586f
+  ref: 2b4f9b1ab3536c15d4cfbc5024120e281c17dd31
 
 docs:
   hello_world: |
