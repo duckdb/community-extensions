@@ -1,6 +1,6 @@
 extension:
   name: anofox_ml
-  version: 0.5.0
+  version: 0.5.1
   description: Machine learning in SQL - 217 scikit-learn-compatible estimators (trees, boosting, linear models, GLMs, SVMs, kNN, naive Bayes, MLPs, clustering, decomposition, preprocessing, text vectorizers, meta-estimators, conformal prediction), fitted per group with an aggregate and stored as BLOBs, plus metrics, cross-validation, tuning and drift detection.
   language: C++
   build: cmake
@@ -13,8 +13,8 @@ extension:
     - sipemu
 repo:
   github: DataZooDE/anofox-ml
-  ref: c39174ebca3537f94789078b05f04c06e505b8a5
-  variegata: c39174ebca3537f94789078b05f04c06e505b8a5
+  ref: 40c999196d28d2ddbd8ad38658f3b68d15e29f3d
+  variegata: 40c999196d28d2ddbd8ad38658f3b68d15e29f3d
 docs:
   hello_world: |
     CREATE TABLE train AS
