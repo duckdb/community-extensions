@@ -8,6 +8,8 @@ extension:
   excluded_platforms: wasm_mvp;wasm_eh;wasm_threads
   maintainers:
     - keboola
+    - romanbracinik
+    - zajca
 
 repo:
   github: keboola/duckdb-extension
