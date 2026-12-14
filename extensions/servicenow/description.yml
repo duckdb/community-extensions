@@ -1,6 +1,6 @@
 extension:
   name: servicenow
-  version: 2026.12.09
+  version: 2026.12.10
   description: ServiceNow as a SQL catalog -- every table your user may read, filters run on the instance; INSERT, UPDATE and DELETE sent at COMMIT, import sets and IRE, an incremental mirror into any DuckDB database, OAuth and JWT logins
   language: C++
   build: cmake
@@ -16,10 +16,10 @@ extension:
 
 repo:
   github: DataZooDE/duckdb-servicenow
-  ref: e4032dff153f95f835dd30b3d4ac7e64d8e3cb12
+  ref: 1f8653a954ef02344e6ebc03de73fd1872302330
   # ref builds against DuckDB 2.0 and variegata against v1.5.6; one commit serves both lines (duckdb-compat).
   # No andium key: DuckDB 1.4.x is not supported.
-  variegata: e4032dff153f95f835dd30b3d4ac7e64d8e3cb12
+  variegata: 1f8653a954ef02344e6ebc03de73fd1872302330
 
 docs:
   hello_world: |
@@ -58,5 +58,10 @@ docs:
     used per table. `servicenow_sync` keeps an incremental copy of a table in any attached DuckDB database, deletes
     included. Logins: basic, OAuth client credentials, OAuth authorization code with a browser (`servicenow_login`),
     JWT bearer, each optionally with a client certificate.
+
+    Beyond tables: `servicenow_history` reads field changes from the audit, only for records and fields the user may
+    read (the audit table itself ignores those rights); `servicenow_attachment_content` returns attachment files as a
+    BLOB, only of records the user may read; `servicenow_html_text` turns knowledge articles and other HTML fields
+    into plain text without scripts or hidden text. A Claude Code plugin with skills for the extension is in the repo.
 
     Documentation: https://github.com/DataZooDE/duckdb-servicenow
