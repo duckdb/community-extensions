@@ -1,0 +1,63 @@
+extension:
+  name: semantic_duck
+  description: "Skein: topology-aware semantic query processing (LLM filters and extraction) in DuckDB with local LLMs"
+  version: 0.3.0
+  language: SQL & C++
+  build: cmake
+  license: MIT
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads"
+  maintainers:
+    - dmicloiu
+    - BowenforGit
+
+repo:
+  github: dmicloiu/Skein
+  ref: b738784e365ed39fd523a53f7db3bf610a63b923
+  variegata: a7675454ff4b97526d5ce2925f5941c886fa17eb
+
+docs:
+  hello_world: |
+    -- Point Skein at a local OpenAI-compatible server (e.g. vLLM) and register a model
+    CREATE SECRET (TYPE OPENAI, API_KEY 'unused', BASE_URL 'http://localhost:8000/v1');
+    SET semantic_endpoints = 'http://localhost:8000/v1';
+    CREATE MODEL('local_llm', 'Qwen/Qwen3-8B', 'openai');
+
+    CREATE TABLE reviews AS
+        SELECT * FROM (VALUES (1, 'Great battery life'), (2, 'Broke after a day')) t(id, review);
+
+    -- A WHERE llm_filter(...) is planned as Skein's asynchronous semantic filter operator
+    EXPLAIN SELECT id FROM reviews
+    WHERE llm_filter({'model_name': 'local_llm'},
+                     {'prompt': 'Is this review positive?',
+                      'context_columns': [{'data': review}]});
+
+    SELECT id FROM reviews
+    WHERE llm_filter({'model_name': 'local_llm'},
+                     {'prompt': 'Is this review positive?',
+                      'context_columns': [{'data': review}]});
+  extended_description: |
+    `semantic_duck` is the DuckDB community extension implementing **Skein**, a semantic query processing engine for
+    DuckDB: SQL queries filter and extract over text and image columns with an LLM (`llm_filter`, `llm_complete`),
+    served by local, OpenAI-compatible servers such as vLLM.
+    It is topology-aware: LLM execution adapts to how the model is served, calibrating in-flight requests and batch
+    sizes to the model's saturation point and routing requests across co-located endpoints and replicas.
+
+    - **Asynchronous semantic operators, decoupled from morsel-driven execution.** An optimizer rule rewrites supported
+      `WHERE llm_filter(...)` predicates (including two-sided predicates over joins) and top-level `SELECT llm_complete(...)`
+      projections into DuckDB physical operators. They batch rows and keep LLM requests in flight without blocking, so LLM
+      concurrency is independent of DuckDB's morsels and worker threads. The rewrite is not visible in `duckdb_functions()`;
+      check it with `EXPLAIN` and turn it off with `SET semantic_rewrite_enabled = false`.
+    - **Calibration and routing.** `semantic_in_flight_cap`, `semantic_batch_size` and `semantic_max_output_tokens` match the
+      serving model; `semantic_endpoints` takes several endpoints, routed with `semantic_routing`
+      (`single`, `round_robin`, `sticky_by_prefix`, `least_loaded`).
+    - **Optional proxy cascade.** `semantic_filter_proxy_*` settings let a cheaper model or an embedding proxy pre-screen rows
+      before the main model.
+    - **LIMIT early stop.** A semantic filter under a constant `LIMIT` stops sending rows once enough rows have passed
+      (`semantic_limit_early_stop`, on by default).
+    - **Image context.** Image columns (paths, URLs or data URLs) can be passed as context columns.
+
+    Skein registers the same SQL functions and secret types as Flock, so the two extensions cannot be loaded in the same
+    session. Models and prompts are stored in `~/.duckdb/skein_storage/skein.db`, separate from Flock's storage.
+
+    Source and documentation: [github.com/dmicloiu/Skein](https://github.com/dmicloiu/Skein). The paper experiments
+    (code and data) are at the tag [`paper-experiments`](https://github.com/dmicloiu/Skein/tree/paper-experiments).
