@@ -1,7 +1,7 @@
 extension:
   name: semantic_views
   description: "Semantic views -- a declarative layer for dimensions, metrics, and relationships"
-  version: 0.22.0
+  version: 0.22.1
   language: Rust
   build: cargo
   license: MIT
@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: s-layer/duckdb-semantic-views
-  ref: fadceb7219d08820cd4d4a9e11c5d0c793aa04ca
+  ref: 9ff8b76cc15976443d4f2d0b24348c00afe8b263
   variegata: 71ea4f11e76c6ad2542bbc77c8669ac491ebc2a4
 
 docs:
