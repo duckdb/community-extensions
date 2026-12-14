@@ -1,7 +1,7 @@
 extension:
   name: webbed
   description: Comprehensive processing extension for web markup languages (XML and HTML) with SAX streaming for large files, intelligent schema inference, XPath-based data extraction, and HTML table parsing.
-  version: 2.17.0
+  version: 2.18.0
   language: C++
   build: cmake
   license: MIT
@@ -17,7 +17,7 @@ extension:
     - teaguesterling
 repo:
   github: teaguesterling/duckdb_webbed
-  ref: 7f00c6d36d80c781b0dd56fc2e9d6217fadd9a63
+  ref: 7b80f1c9badbef4068db3254d00e94b9a9f7498a
   # variegata: the v1.5.6 track. scripts/build.py:46-48 routes duckdb_version
   # v1.5.6 here. Held at v2.14.0, the last release tested on v1.5.6. webbed no
   # longer supports v1.5.6, and v2.15.0 fails 3 of its 171 test cases there.
@@ -30,7 +30,7 @@ repo:
   # restores prerelease validation if that job is re-enabled. A STALE ref_next is
   # worse than an absent one: it validates the PREVIOUS release while reporting
   # green, so it must never lag ref.
-  ref_next: 7f00c6d36d80c781b0dd56fc2e9d6217fadd9a63
+  ref_next: 7b80f1c9badbef4068db3254d00e94b9a9f7498a
 docs:
   docs_url: https://duckdb-webbed.readthedocs.io
   hello_world: |
@@ -109,4 +109,4 @@ docs:
 
     See https://duckdb-webbed.readthedocs.io for comprehensive documentation and examples.
 
-    Built on libxml2 for robust, standards-compliant parsing with comprehensive error handling and memory-safe RAII implementation. 190 test files, all 190 passing in CI, including DOM/SAX equivalence, adversarial/security, and multi-file parallelism testing. The extension supports mixed file systems, configurable schema inference, and efficient processing of large document collections.
+    Built on libxml2 for robust, standards-compliant parsing with comprehensive error handling and memory-safe RAII implementation. 201 test files, including DOM/SAX equivalence, adversarial/security, and multi-file parallelism testing. The extension supports mixed file systems, configurable schema inference, and efficient processing of large document collections.
