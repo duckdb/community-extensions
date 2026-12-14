@@ -1,6 +1,6 @@
 extension:
   name: anofox_forecast
-  version: 2026.11.26
+  version: 2026.12.11
   description: Statistical timeseries forecasting in DuckDB. Supports ARIMA, ETS, Theta, TBATS, MFLES, MSTL, Croston, GARCH, and other models.
   language: C++
   build: cmake
@@ -11,4 +11,4 @@ extension:
     - sipemu
 repo:
   github: DataZooDE/anofox-forecast
-  ref: 796db55f006db6704d12ff349ced8810ea64fdaf
+  ref: 4d4728e658cf01b14dd7711e8660338c380f3134
