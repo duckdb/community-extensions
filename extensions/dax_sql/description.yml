@@ -1,7 +1,7 @@
 extension:
   name: dax_sql
   description: A Power BI semantic model (.bim, TMDL or Apache Ossie YAML) as a semantic view, queried in plain SQL; its DAX measures are compiled to DuckDB SQL
-  version: "0.1.2"
+  version: "0.1.3"
   language: C++
   build: cmake
   license: MIT
@@ -11,7 +11,7 @@ extension:
 
 repo:
   github: djouallah/dax-sql-duckdb
-  ref: ed5191dcf0112f26bc394a65bd23989a1a192ede
+  ref: 6b368572aa019c5581c635cad56cab933b51b85e
 
 docs:
   hello_world: |
@@ -34,8 +34,10 @@ docs:
     dax_sql reads a Power BI semantic model, as a TMSL .bim, TMDL files or Apache Ossie YAML
     (a Fabric semantic view's Context/Semantic Views/<view>/ folder), and makes it a semantic view.
     Queries are plain DuckDB SQL: a measure is AGG(name) or AGG("name with spaces"), and a
-    dimension is Table.Column. The measures' DAX is compiled to DuckDB SQL at bind time by
-    dax-sql (https://github.com/djouallah/dax-sql), embedded in the extension through QuickJS.
+    dimension is Table.Column. You can also run raw DAX EVALUATE queries directly over any semantic
+    view with the dax_query(view, dax [, stmt_index [, options_json]]) table function. The measures'
+    DAX is compiled to DuckDB SQL at bind time by dax-sql (https://github.com/djouallah/dax-sql),
+    embedded in the extension through QuickJS.
     A Direct Lake model's tables are read from its lakehouse through OneLake's Iceberg REST
     catalog: CREATE reads no table, each table's metadata is loaded when a query first reads it and
     kept for the session, and REFRESH SEMANTIC VIEW reads newer data. Not built for wasm: OneLake
