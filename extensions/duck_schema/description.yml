@@ -1,7 +1,7 @@
 extension:
   name: duck_schema
   description: Per-table schema evolution management with versioned roll-forward, rollback, and replay SQL
-  version: 0.1.0
+  version: 0.2.0
   language: C++
   build: cmake
   license: MIT
@@ -11,7 +11,8 @@ extension:
 
 repo:
   github: dentiny/duckdb_schema_management
-  ref: 19f7367b59c03945600803868ac9b4ff83bf22ce
+  ref: 4f4c148553fc345be760938fa3e8da5ac1153365
+  variegata: e7224f2302a1786ddae12848a30e78d6dd43d3eb
 
 docs:
   hello_world: |
