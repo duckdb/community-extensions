@@ -1,0 +1,61 @@
+extension:
+  name: paymos
+  description: Verify Paymos crypto payment webhooks, sign HMAC-SHA256 API requests, and validate assets, networks, and ISO 4217 fiat precision in SQL
+  version: 1.0.0
+  language: C++
+  build: cmake
+  license: MIT
+  maintainers:
+    - paymos-dev
+
+repo:
+  github: Paymos-labs/duckdb-paymos
+  ref: ff4b3db7b8bd6a12968f03aee191c5376fb2ded3
+
+docs:
+  hello_world: |
+    -- Verify a Paymos X-Webhook-Signature header (supports multi-v1 secret rotation)
+    SELECT paymos_verify_webhook(
+        '{"event_id":"evt_123","event_type":"invoice.paid","version":1,"occurred_at":1700000000,"data":{"invoice_id":"inv_123"}}',
+        't=1700000000,v1=ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff,v1=8f62822925c2d12af1b822edcc1e9392ce064c20d003cbbc11f131485348005b',
+        'whsec_test_secret',
+        1700000000,
+        300
+    ) AS is_valid;
+
+    -- Generate canonical Authorization header for https://api.paymos.io (pair with X-Request-Timestamp)
+    SELECT paymos_sign_request(
+        'POST',
+        '/v1/invoices',
+        '',
+        '{"amount":"10.00"}',
+        1700000000,
+        'pk_test_key',
+        'sk_test_secret'
+    ) AS authorization_header;
+
+    -- Build a validated Hosted Checkout URL and inspect supported assets, networks, and fiat minor units
+    SELECT
+        paymos_checkout_url('inv_74BPZFhr9qy9Uz2fbRkdJX') AS checkout_url,
+        paymos_asset_decimals('USDT') AS stablecoin_dp,
+        paymos_asset_decimals('XAUT') AS xaut_dp,
+        paymos_is_supported_network('NEAR') AS near_deposit,
+        paymos_is_withdrawal_network('NEAR') AS near_withdrawal,
+        paymos_fiat_decimals('KWD') AS kwd_dp;
+  extended_description: |
+    The `paymos` extension brings zero-dependency cryptographic verification, request signing, and catalog helpers for
+    [Paymos](https://paymos.io) directly into DuckDB SQL workflows.
+
+    Paymos is a custodial crypto payment processor supporting 4 stablecoins (`USDT`, `USDC`, `USD1`, `DAI`) and
+    gold-backed `XAUT` across 13 mainnet deposit networks (11 withdrawal networks; `NEAR` and `SUI` are deposit-only)
+    with invoice pricing in 45 ISO 4217 fiat currencies.
+
+    Implemented in pure C++17 (RFC 6234 SHA-256, RFC 2104 HMAC-SHA256, RFC 4648 Base64, and constant-time comparison)
+    with zero external library dependencies, `paymos` compiles cleanly on Linux, macOS, Windows, and WebAssembly.
+
+    Use it to audit archived webhook deliveries in Parquet/JSONL, reconcile multi-network deposits and payouts, build
+    canonical `Authorization: HMAC-SHA256` headers (paired with `X-Request-Timestamp`) against `https://api.paymos.io`,
+    and validate hosted checkout URLs and currency decimal precision inside SQL pipelines.
+
+    Learn more in the [Paymos webhook verification guide](https://paymos.io/docs/webhooks/verify) and the
+    [supported currencies and networks reference](https://paymos.io/docs/supported-currencies).
