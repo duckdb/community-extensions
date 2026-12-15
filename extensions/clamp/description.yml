@@ -10,7 +10,7 @@ extension:
 
 repo:
   github: oglego/duckdb_clamp
-  ref: 8e21b27a80a2ebfda2b786d06ca50a4123b3faa5
+  ref: 6dc514fbef946c676f038ee9903d6777f3434572
 
 docs:
   hello_world: |
