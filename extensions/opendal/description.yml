@@ -1,6 +1,6 @@
 extension:
   name: opendal
-  description: "Query and write S3, GCS, Azure Blob/Data Lake/Files, MinIO, Cloudflare R2, HTTP(S) and local files with one DuckDB extension built on Apache OpenDAL. Every service gets the same secrets, table functions, caching, retries and tests."
+  description: "Query and write S3, GCS, Azure Blob/Data Lake/Files, MinIO, Cloudflare R2, SFTP, HTTP(S) and local files with one DuckDB extension built on Apache OpenDAL. Every service gets the same secrets, table functions, caching, retries and tests."
   version: "0.2.1"
   language: C++ & Rust
   build: cmake
@@ -11,9 +11,9 @@ extension:
   # Exclusions:
   # - WASM: tokio's net feature (via reqwest/hyper) pulls in mio, which does not build for wasm32-unknown-emscripten.
   # - MinGW: Rtools MinGW is missing libgcc_eh.a which is required by rustc for the gnu target. Rely on standard MSVC instead.
-  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_rtools;windows_amd64_mingw"
-  # osx_amd64 is opt-in on the v2.0 matrix.
-  opt_in_platforms: "osx_amd64"
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_mingw"
+  # osx_amd64 and windows_arm64 are opt-in on the v2.0 matrix.
+  opt_in_platforms: "osx_amd64;windows_arm64"
 
 repo:
   github: chitralverma/duckdb-opendal
@@ -117,6 +117,7 @@ docs:
     | Azure Blob Storage                 | `azblob://`           | Azurite            |
     | Azure Data Lake Storage Gen2       | `azdls://`            | real Azure account |
     | Azure Files                        | `azfile://`           | real Azure account |
+    | SFTP servers                       | `sftp://`             | OpenSSH            |
     | HTTP servers (read-only)           | `http://`, `https://` | nginx              |
 
     More services are on the roadmap below.
@@ -181,8 +182,7 @@ docs:
     Planned work, tracked in issues:
 
     - **More services** ([#6](https://github.com/chitralverma/duckdb-opendal/issues/6)):
-      HDFS ([#21](https://github.com/chitralverma/duckdb-opendal/pull/21)), SFTP
-      ([#19](https://github.com/chitralverma/duckdb-opendal/pull/19)), WebDAV, FTP,
+      HDFS ([#21](https://github.com/chitralverma/duckdb-opendal/pull/21)), WebDAV, FTP,
       SMB, Alibaba Cloud OSS, Tencent COS, Huawei OBS, Backblaze B2, OpenStack
       Swift, Hugging Face, Google Drive, OneDrive, Dropbox and more.
     - **Presigned URLs** ([#66](https://github.com/chitralverma/duckdb-opendal/pull/66))
