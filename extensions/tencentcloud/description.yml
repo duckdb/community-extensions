@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: YimingQiao/duckdb-tencentcloud
-  ref: c60e6cba6367c502a3a936fb9c2a7e83f6a6d54e
+  ref: e6f7017a2e2bc4110a6653c4202ab67cc0c27e82
   variegata: 3228dc036ba9ea8345ad7888579dc42bc161f154
 
 docs:
