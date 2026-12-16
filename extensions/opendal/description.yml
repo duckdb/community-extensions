@@ -17,7 +17,7 @@ extension:
 
 repo:
   github: chitralverma/duckdb-opendal
-  ref: 533938d72dc2dd03c9da6e190de78cd252bb1da7
+  ref: d9dfc04fa5b5447840a88ebdf6d0999c3acbf8ee
 
 docs:
   hello_world: |
@@ -204,3 +204,10 @@ docs:
     The [user guides](https://github.com/chitralverma/duckdb-opendal/blob/main/docs/README.md)
     cover each service, configuration, caching, the table functions and
     coexistence with other extensions.
+
+    #### Licence
+
+    `opendal` is licensed under the MIT License. The
+    [third-party notices](https://github.com/chitralverma/duckdb-opendal/releases/download/v0.2.1/THIRD_PARTY_NOTICES.txt)
+    file on the `v0.2.1` GitHub release lists the licences and copyright
+    notices of every statically linked third-party component.
