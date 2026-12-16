@@ -13,8 +13,8 @@ extension:
 
 repo:
   github: Adeniyikayodee/ng-postcode-duckdb
-  ref: 87eab4249eea50bd112f52e433c3cc5fe233f9a7
-  variegata: 87eab4249eea50bd112f52e433c3cc5fe233f9a7
+  ref: 53094123719055b860123414bde9c16946b0cbe8
+  variegata: 53094123719055b860123414bde9c16946b0cbe8
 
 docs:
   hello_world: |
