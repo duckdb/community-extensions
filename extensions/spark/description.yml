@@ -1,0 +1,79 @@
+extension:
+  name: spark
+  description: Integrates DuckDB with Apache Spark via Spark Connect, allowing direct access to Spark Ecosystem
+  version: 0.1.1
+  language: C++
+  build: cmake
+  license: MIT
+  vcpkg_commit: "dd3097e305afa53f7b4312371f62058d2e665320"
+  requires_toolchains: "parser_tools"
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_arm64;windows_amd64_mingw"
+  opt_in_platforms: "linux_amd64;linux_arm64;linux_amd64_musl;osx_amd64;osx_arm64;windows_amd64"
+  maintainers:
+    - Giangblackk
+
+repo:
+  github: Giangblackk/duckdb-spark
+  andium: 712585a6ae899182344546ff78cb3d9d61419736
+  variegata: 8c9da319dbcfb1862784a835041e1fe1ff5999fd
+  ref: e97d5e58d4e62e8951f3b5970309182a99b48633
+
+docs:
+  hello_world: |
+    -- Attach to your Spark Cluster
+    D ATTACH 'sc://${SPARK_HOST}:15002' AS sc (TYPE spark, CATALOG nessie);
+
+    -- Show all tables in the attached BigQuery project
+    D SHOW ALL TABLES;
+    ┌──────────┬─────────┬──────────┬──────────────────────────────────────────────────────────────────────────────────────────┬─────────────────────────────────────────────────────────────────────────────────┬───────────┐
+    │ database │ schema  │   name   │                                       column_names                                       │                                  column_types                                   │ temporary │
+    │ varchar  │ varchar │ varchar  │                                        varchar[]                                         │                                    varchar[]                                    │  boolean  │
+    ├──────────┼─────────┼──────────┼──────────────────────────────────────────────────────────────────────────────────────────┼─────────────────────────────────────────────────────────────────────────────────┼───────────┤
+    │ sc       │ tpch    │ customer │ [c_custkey, c_name, c_address, c_nationkey, c_phone, c_acctbal, c_mktsegment, c_comment] │ [BIGINT, VARCHAR, VARCHAR, INTEGER, VARCHAR, 'DECIMAL(15,2)', VARCHAR, VARCHAR] │ false     │
+    └──────────┴─────────┴──────────┴──────────────────────────────────────────────────────────────────────────────────────────┴─────────────────────────────────────────────────────────────────────────────────┴───────────┘
+
+    -- Select data from a specific table in Spark
+    D select * from sc.tpch.customer where c_custkey > 1000 order by c_custkey asc limit 10 offset 5;
+    ┌───────────┬────────────────────┬──────────────────────┬─────────────┬─────────────────┬───────────────┬──────────────┬──────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+    │ c_custkey │       c_name       │      c_address       │ c_nationkey │     c_phone     │   c_acctbal   │ c_mktsegment │                                                  c_comment                                                   │
+    │   int64   │      varchar       │       varchar        │    int32    │     varchar     │ decimal(15,2) │   varchar    │                                                   varchar                                                    │
+    ├───────────┼────────────────────┼──────────────────────┼─────────────┼─────────────────┼───────────────┼──────────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+    │      1006 │ Customer#000001006 │ bWUBQGOzQWhvqeJc8    │          12 │ 22-364-780-5932 │       7447.99 │ BUILDING     │ structions wake special, even excuses. furiously even packages against the blit                              │
+    │      1007 │ Customer#000001007 │ cLj,FwSksnUC         │           9 │ 19-790-843-5283 │       7347.90 │ MACHINERY    │ jole quickly regular accounts. fluffily even accou                                                           │
+    │      1008 │ Customer#000001008 │ rLbUymdsZmyWPxC7N0…  │           2 │ 12-115-571-7897 │       8191.74 │ HOUSEHOLD    │  across the carefully pending dependencies. even, daring requ                                                │
+    │      1009 │ Customer#000001009 │ P4cd3 Y5uX0QGK2DoG…  │          12 │ 22-132-906-1117 │        594.50 │ BUILDING     │ ts sleep slyly deposits. always regular platelets haggle ironic deposits. special requests integrate. stea…  │
+    │      1010 │ Customer#000001010 │ yQzigso11V           │           5 │ 15-221-463-3776 │       1652.78 │ AUTOMOBILE   │ uests against the special, ironic excuses are slyly regular theodolites. fluffily bold r                     │
+    │      1011 │ Customer#000001011 │ VESgbslu7WEDjKCPWo…  │           5 │ 15-736-809-3168 │       1188.94 │ BUILDING     │ usly unusual ideas boost caref                                                                               │
+    │      1012 │ Customer#000001012 │ W1zBrAAeUCpEKAAmM    │           4 │ 14-535-551-6255 │       4422.45 │ AUTOMOBILE   │ lyly final accounts. furiously                                                                               │
+    │      1013 │ Customer#000001013 │ HV LMdyOJb,rrv       │          15 │ 25-725-599-1183 │       -951.53 │ BUILDING     │ efully about the furiously ironic foxes. slyly express accounts                                              │
+    │      1014 │ Customer#000001014 │ 2zIQPDecc51Qkv47BLm  │          11 │ 21-553-425-9152 │       -392.84 │ AUTOMOBILE   │ xpress packages wake quickly above the express courts. final deposits detect slyly slyly special theodolit…  │
+    │      1015 │ Customer#000001015 │ anh4mFOqGWloSc7T4o…  │          10 │ 20-134-926-5391 │       6392.00 │ HOUSEHOLD    │ en requests sleep furiously according to the slyly express requests. carefully ironic                        │
+    ├───────────┴────────────────────┴──────────────────────┴─────────────┴─────────────────┴───────────────┴──────────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+    │ 10 rows                                                                                                                                                                                                                   8 columns │
+    └─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+    -- Execute Spark Query and read the results in DuckDB
+    D select * from spark_query(sc, 'select 1 as col_a, ''abc'' as col_b');
+    ┌───────┬─────────┐
+    │ col_a │  col_b  │
+    │ int32 │ varchar │
+    ├───────┼─────────┤
+    │   1   │ abc     │
+    └───────┴─────────┘
+
+    -- Execute Spark Command
+    D select * from spark_command('sc', 'SHOW TABLES');
+    ┌─────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+    │ status  │                                                                                     message                                                                                     │
+    │ varchar │                                                                                     varchar                                                                                     │
+    ├─────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+    │ SUCCEED │ +---------+---------+-----------+\n|namespace|tableName|isTemporary|\n+---------+---------+-----------+\n|tpch     |customer |false      |\n+---------+---------+-----------+\n │
+    └─────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+
+    -- DETATCH from Spark cluster
+    D DETACH sc;
+
+  extended_description: |
+    This community-maintained extension allows DuckDB to connect to Apache Spark using the Spark Connect Protocol (currently support upto version 3.5 of Spark Connect Protocol).
+    It enables users to read, write, and manage their Lakehouse datasets/tables directly from DuckDB using standard SQL queries.
+    For detailed setup and usage instructions, visit the [extension repository](https://github.com/Giangblackk/duckdb-spark).
