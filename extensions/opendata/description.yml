@@ -1,7 +1,7 @@
 extension:
   name: opendata
   description: Public data sources (APIs, GeoParquet files, ArcGIS services) as table functions, compiled from tested declarative recipes.
-  version: 0.2.2 # x-release-please-version
+  version: 0.3.0 # x-release-please-version
   language: C++
   build: cmake
   license: MIT
@@ -12,7 +12,7 @@ repo:
   github: am2222/duckdb-opendata
   # community-extensions builds `ref` against DuckDB v2.0. It is a placeholder:
   # release-please.yml stamps it with the release SHA on its way to community-extensions.
-  ref: fceea505f0f10a8ce48911eb481d39cf3cebddb6
+  ref: 44d5c690225f8093ce2677217d8838c67cc4240b
 
 docs:
   hello_world: |
