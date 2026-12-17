@@ -1,18 +1,18 @@
 extension:
   name: ml
-  description: "Lightweight, columnar-native ML for DuckDB — train + inference, 34 algorithms, zero Python deps"
-  version: 0.2.0
+  description: "Lightweight, columnar-native ML for DuckDB — train + inference, 34 algorithms + Mendelian Randomization suite, zero Python deps"
+  version: 0.3.1
   language: Rust
   build: cargo
   license: MIT
   requires_toolchains: rust
   maintainers:
     - alitrack
-  excluded_platforms: "wasm_eh;wasm_mvp;wasm_threads;windows_amd64_mingw;windows_amd64_rtools"
+  excluded_platforms: "linux_arm64;wasm_eh;wasm_mvp;wasm_threads;windows_amd64_mingw;windows_amd64_rtools"
 
 repo:
   github: alitrack/duckdb-ml
-  ref: refs/tags/v0.2.0
+  ref: d3450634bae50201fef0b9a3b4bf24384b90707a
 
 docs:
   hello_world: |
@@ -21,12 +21,12 @@ docs:
       '[[1.0],[2.0],[3.0]]', '[[10.0],[20.0],[30.0]]', '{}');
 
     -- Predict
-    SELECT ml_predict('my_model', 2.5);
+    SELECT ml_predict('my_model', '[2.5]');
 
   extended_description: |
     ## ML — Machine Learning for DuckDB
 
-    Pure Rust ML extension. 34 algorithms, zero Python dependencies.
+    Pure Rust ML extension. 34 algorithms + Mendelian Randomization suite + graph tools, zero Python dependencies.
 
     **Algorithms (34):**
     - Regression: linear_regression, ridge_regression, lasso_regression, elastic_net, robust (Huber), polynomial_regression
@@ -41,5 +41,9 @@ docs:
     - Clustering: kmeans, fuzzy_cmeans, dbscan, agglomerative
     - Dim Reduction: pca, lda, tsne
     - External: onnx, arima
+    - Mendelian Randomization: ml_iv_2sls, ml_ivw, ml_mr_egger, ml_weighted_median,
+      ml_mr_presso, ml_cochran_q, ml_steiger, ml_radial_mr (validated against R
+      TwoSampleMR; beta/SE bit-identical on shared data)
+    - Graph: ml_leiden (community detection)
 
     **Install:** `INSTALL ml FROM community;`

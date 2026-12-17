@@ -1,7 +1,7 @@
 extension:
   name: duckorch
   description: Asset-centric data orchestration with JSON ingestion, partitions, declarative automation sensor, Snowflake-compatible CREATE DYNAMIC ASSET, MCP server, lineage and OpenLineage emission — all on DuckDB
-  version: 0.3.0
+  version: 0.4.0
   language: C++
   build: cmake
   license: MIT
@@ -10,7 +10,7 @@ extension:
 
 repo:
   github: nkwork9999/duck-orch
-  ref: a5f55790e10c872c439ff58ba9cbe4ee82f9d0e8
+  ref: 9d3d69da9fd6845398e0260538d917bee08af64b
 
 docs:
   hello_world: |
@@ -138,3 +138,17 @@ docs:
     orch_ingest / orch_core / orch_cli / orch_mcp), keeping all logic in
     Rust while the
     C++ layer handles DuckDB-internal calls.
+
+    The source repository includes a Python daily-partition planner. It coalesces pending
+    days and propagates changes across registered dependencies using half-open date
+    windows. Applications provide a tenant-scoped DuckDB connection and a mapping of model
+    IDs to asset names.
+
+    The embedded Python API also covers durable partition reservations, asset-revision manifests,
+    idempotent publication and notification delivery, file-revision tracking, and shared quality scans.
+
+    [English project documentation](https://nkwork9999.github.io/duck-orch/).
+
+    Version 0.4.0 adds 20 SQL table functions for run history, task readiness,
+    partition coverage, freshness, check results and schema changes.
+    [SQL reference and examples](https://github.com/nkwork9999/duck-orch/blob/9d3d69da9fd6845398e0260538d917bee08af64b/docs/run_insights.md).

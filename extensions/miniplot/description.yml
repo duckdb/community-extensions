@@ -1,7 +1,7 @@
 extension:
   name: miniplot
-  description: Interactive chart visualization for DuckDB - faster than pandas with Plotly-like charts
-  version: 0.0.3
+  description: SQL-driven interactive charts, narrative HTML reports, and optional native PNG/PDF export
+  version: 0.1.0
   language: C++
   build: cmake
   license: MIT
@@ -10,57 +10,70 @@ extension:
 
 repo:
   github: nkwork9999/miniplot
-  ref: 32fc16fb4beec1fe5c3b1a705a00426e8dc3863a
+  ref: 02bc00cc711745d8b6aa1c2aa8e03b2dc4138279
 
 docs:
   hello_world: |
-    -- Bar chart (opens in browser)
-    SELECT bar_chart(
-        ['Q1', 'Q2', 'Q3', 'Q4'],
-        [100.0, 150.0, 200.0, 180.0],
-        'Quarterly Sales'
+    -- Combine repeated defect categories and chart their cumulative share.
+    SELECT mp_pareto_html(['A', 'B', 'A'], [1, 1, 2], 'Defects');
+
+    -- Pure HTML: no file writes or browser launch
+    SELECT pie_chart_html(['A', 'B'], [1.0, 2.0], 'Shares');
+
+    -- Numeric/time x axes are supported for line and area charts
+    SELECT line_chart_html(
+        [TIMESTAMP '2026-01-01 10:00:00', TIMESTAMP '2026-01-01 12:00:00'],
+        [12.5, 15.0], 'Measurements'
     );
 
-    -- Line chart
-    SELECT line_chart(
-        ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
-        [5000.0, 6500.0, 4800.0, 7200.0, 8500.0],
-        'Weekly Revenue'
+    -- A structured narrative report with a chart
+    SELECT chart_report_html(
+        '{"title":"Summary","sections":[{"heading":"Findings","text":"B is twice A.","data":[{"type":"bar","x":["A","B"],"y":[1,2]}]}]}'
     );
 
-    -- Scatter chart
-    SELECT scatter_chart(
-        [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0],
-        [10.0, 25.0, 30.0, 45.0, 60.0, 75.0, 85.0, 95.0],
-        'Performance vs Time'
-    );
+    -- Discover installed overloads, types, and runnable examples
+    SELECT function_name, parameters, parameter_types, description, examples
+    FROM duckdb_functions()
+    WHERE function_name IN ('chart_report_html', 'scatter_gl_chart_html', 'chart_export');
+  extended_description: |
+    Interactive visualization from DuckDB SQL using Plotly.js. Includes bar, line,
+    area, scatter, 3D scatter, histogram, box, pie, donut, horizontal bar, violin,
+    bubble, heatmap, contour, step, radar, and WebGL scatter charts. Numeric and
+    date/time axes preserve numeric spacing and UTC handling for zoned timestamps.
 
-    -- Area chart
-    SELECT area_chart(
-        ['Jan', 'Feb', 'Mar', 'Apr', 'May'],
-        [1000.0, 1500.0, 1200.0, 1800.0, 2100.0],
-        'Monthly Growth'
-    );
+    HTML-returning functions work without file writes or browser launches. Native
+    file/browser functions support temporary or explicit output paths and respect
+    DuckDB's external-access setting. Plotly.js is loaded from a CDN for ordinary
+    HTML viewing; a browser connection or cached bundle is needed.
 
-    -- Save to file without opening browser
-    SELECT bar_chart(
-        ['A', 'B', 'C'],
-        [10.0, 20.0, 15.0],
-        'Sample Chart',
-        'output.html'
-    );
+    Narrative reports accept a documented JSON specification (title and sections
+    containing escaped prose plus optional Plotly data/layout/config). Reports
+    retain their non-executable JSON specification for agent workflows and
+    reproducibility. Function signatures, descriptions and examples are available
+    through duckdb_functions().
 
-    -- 3D Scatter chart
-    SELECT scatter_3d_chart(
-        [1.0, 2.0, 3.0, 4.0, 5.0, 6.0],
-        [2.0, 4.0, 1.0, 5.0, 3.0, 6.0],
-        [3.0, 1.0, 4.0, 2.0, 5.0, 3.5],
-        '3D Data Visualization'
-    );
+    Optional chart_export(html, output_path) creates PNG or PDF on a native host.
+    This requires a separately installed local Node.js/Playwright/Chromium tool and
+    MINIPLOT_EXPORTER pointing to scripts/export-chart.cjs from the source checkout.
+    It uses the installed local Plotly bundle without network requests. These tools
+    are not bundled in the community extension. Wasm users should use HTML output;
+    Wasm cannot spawn the local exporter.
 
-    -- Visualize CSV data
-    SELECT line_chart(
-        list(month),
-        list(sales),
-        'Monthly Sales from CSV'
-    ) FROM read_csv('sales.csv');
+    WebGL scatter supports large point sets without silently sampling data, subject
+    to browser/GPU memory limits. Array values must be finite and non-NULL, with
+    documented length and grid-shape validation. Measured serialization results,
+    report JSON schema, source-build instructions and export setup are in the
+    repository README and docs directory.
+
+    The source repository includes host-side Python classes for time-bin reduction,
+    gap-separated time series and fixed-boundary histogram counts. The Python module is
+    distributed as source and works with a host-provisioned DuckDB connection.
+
+    The embedded Python API also includes grouped statistics, sparse heatmaps, market bars,
+    treemaps, revision comparison, and 3D point aggregation.
+
+    [English project documentation](https://nkwork9999.github.io/miniplot/).
+
+    Version 0.1.0 adds 20 chart functions, including Pareto, Gantt, Q-Q,
+    confusion matrix, rolling band and wind rose charts.
+    [SQL reference and examples](https://github.com/nkwork9999/miniplot/blob/02bc00cc711745d8b6aa1c2aa8e03b2dc4138279/docs/analytical_charts.md).

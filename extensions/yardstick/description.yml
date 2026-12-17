@@ -1,18 +1,20 @@
 extension:
   name: yardstick
   description: Measure-aware SQL implementing Julian Hyde's 'Measures in SQL' paper
-  version: 0.7.0
+  version: 0.9.1
   language: C++
   build: cmake
   license: MIT
   requires_toolchains: "rust"
   excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;linux_amd64_gcc4;windows_amd64_rtools;windows_amd64_mingw"
+  opt_in_platforms: "osx_amd64"
   maintainers:
-    - sidequery
+    - nicosuave
 
 repo:
   github: sidequery/yardstick
-  ref: f19d73fa93f2601cfa81ca3ebad841dffcc5f609
+  ref: c7f34d18264645ab5c8f47d8c7c25f7995a94b3c
+  variegata: c7f34d18264645ab5c8f47d8c7c25f7995a94b3c
 
 docs:
   hello_world: |

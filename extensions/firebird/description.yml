@@ -1,7 +1,7 @@
 extension:
   name: firebird
-  description: Federated read-only access to Firebird (3.0/4.0/5.0) databases from DuckDB, with projection + filter pushdown, INT128 / DECIMAL(38) / TIMESTAMP_TZ support, native ATTACH, and CHARACTER SET NONE handling (default win1252; strict / iso8859_1 / blob also available) with filter-pushdown correctness on transcoded columns.
-  version: 1.0.1
+  description: The first Firebird extension in the DuckDB Community Extensions registry. Federated access to Firebird (3.0/4.0/5.0) databases from DuckDB, read-only by default with opt-in writes (READ_WRITE ATTACH, firebird_execute, INSERT INTO), with projection + filter pushdown, INT128 / DECIMAL(38) / TIMESTAMP_TZ support, native ATTACH, and CHARACTER SET NONE handling (default win1252; strict / iso8859_1 / blob also available) with filter-pushdown correctness on transcoded columns.
+  version: 1.6.2
   language: C++
   build: cmake
   license: MIT
@@ -11,8 +11,9 @@ extension:
   # platform's default dynamic-loader search path (or via
   # DUCKDB_FIREBIRD_CLIENT_LIBRARY) when they first call a firebird_*
   # function. Vendored Firebird headers under
-  # third_party/firebird/include/ (Interbase Public License) cover the
-  # compile-time requirement.
+  # third_party/firebird/include/ (Interbase Public License) and the OO
+  # API headers under third_party/firebird-oo/include/ (Initial
+  # Developer's Public License) cover the compile-time requirement.
   maintainers:
     - flozer
   # WASM is still excluded because libfbclient depends on native
@@ -21,7 +22,10 @@ extension:
 
 repo:
   github: flozer/duckdb-firebird
-  ref: v1.0.1
+  # v1.6.2 (immutable commit pin)
+  ref: 332d528b3684f90c4192f3959e225905f177bd2c
+  # v1.6.2 for the DuckDB v1.5.6 (variegata) build
+  variegata: 332d528b3684f90c4192f3959e225905f177bd2c
 
 docs:
   hello_world: |
@@ -82,14 +86,63 @@ docs:
     - `firebird_attach_sql(conn[, schema])` — emits the DDL for a
       lightweight view-based attach when you don't want the full
       `StorageExtension` lifetime.
-    - `ATTACH 'firebird://…' AS fb (TYPE firebird)` — native read-only
-      catalog with `SELECT * FROM fb.main.TABLE`, federated joins,
-      `DESCRIBE`, case-insensitive lookup, and connection pooling.
+    - `ATTACH 'firebird://…' AS fb (TYPE firebird)` — native catalog,
+      read-only by default, with `SELECT * FROM fb.main.TABLE`, federated
+      joins, `DESCRIBE`, case-insensitive lookup, and connection pooling.
+    - Opt-in writes (v1.5.0): with `ATTACH ... (TYPE firebird, READ_WRITE)`,
+      `firebird_execute(alias, sql [, source := '<duckdb query>'])` runs a
+      Firebird statement once or once per row of a DuckDB query, and
+      `INSERT INTO fb.main.TABLE` inserts rows, both in the DuckDB
+      transaction (batched through `IBatch` on Firebird 4+ with
+      `firebird_write_batch_size`). `firebird_query(alias, sql)` runs a
+      Firebird `SELECT` as written, and an interrupted query cancels the
+      Firebird request it waits on.
     - `firebird_profile_table('fb.main.TABLE')` — v0.6 factual diagnostics
       for PKs, indexes, filter/watermark candidates, view risk, and
       recommended partitions.
     - `firebird_pool_stats('fb')` — v0.6 connection-pool counters for one
       attached Firebird catalog.
+    - Metadata Bridge + diagnostics (v1.0.x): `firebird_foreign_keys`,
+      `firebird_indexes`, `firebird_generators`, `firebird_domains`,
+      `firebird_computed_columns`, `firebird_dependencies`,
+      `firebird_comments`, `firebird_explain_pushdown`,
+      `firebird_type_audit`, `firebird_health`,
+      `firebird_index_profile` — Firebird catalog and server
+      introspection without leaving DuckDB.
+    - Every `firebird_*` function is discoverable via
+      `duckdb_functions()` with real parameter names, a description,
+      a runnable example, and categories (v1.0.2), so SQL-connected
+      agents and tools can find and use them without reading the docs.
+    - Legacy NONE-text pushdown and diagnostics (v1.2.0): `none_pushdown`
+      pushes `=`/`IN` over CHARACTER SET NONE columns via charset
+      introducers; `firebird_unpushed_mode` fails fast on residual
+      filters; `numeric_widen_int64` lifts NUMERIC(18,s) to
+      DECIMAL(38,s); `firebird_dummy_packet_interval` keepalive with
+      fetch-failure context; `bytes_read_estimate` in the telemetry and
+      per catalog.
+    - Since v1.2.1, `none_encoding` / `none_pushdown` are also accepted
+      inside the connection string (URI query and key=value DSN forms),
+      with strict booleans and documented precedence.
+    - DuckDB v2.0 support (v1.3.0/v1.3.1): the same source supports
+      DuckDB v1.5.6+ and v2.0+ through dual-path C++ API compilation,
+      with binaries built per DuckDB line. v1.3.1 recognizes v2.0's
+      normalized `NOT IN` expression, restoring pushdown, residual-filter
+      telemetry, and `firebird_unpushed_mode` guards without changing
+      default behavior.
+    - Correctness and platform fixes (v1.4.0): partitioned scans read one
+      shared Firebird snapshot (Firebird 4+) instead of per-partition
+      read-committed transactions, with a new `snapshot_mode` column in
+      `firebird_last_query()` / `firebird_query_log()`; partitioned scans
+      no longer skip rows outside the cached PK range; `INT128`, `DECFLOAT`,
+      time-zone types and `BOOLEAN` read correctly from servers with
+      `DataTypeCompatibility` set; and the Windows client library loads its
+      dependent DLLs from its own folder.
+    - Row estimate and scan advisories (v1.1.0): `firebird_profile_table`
+      reports `estimated_rows` (cheap PK-range upper bound, or an opt-in
+      exact `COUNT(*)` via `exact_row_count=true`) and structured
+      required-filter alerts (`filter_before_scan` /
+      `materialize_before_scan`); `firebird_pool_stats` exposes
+      `active_connections` and a password-redacted `last_error`.
 
     ## Pushdown
 
@@ -165,5 +218,6 @@ docs:
 
     - Firebird 3.0 (apt `firebird3.0-server`, CI fixture)
     - Firebird 4.0.x (`firebirdsql/firebird:4-noble`)
-    - Firebird 5.0.4 (Windows local + `firebirdsql/firebird:5-noble`)
-    - DuckDB v1.5.3 - v1.5.5 (`StorageExtension::Register` API)
+    - Firebird 5.0.x (Windows local + `firebirdsql/firebird:5-noble`)
+    - DuckDB v1.5.6 and v2.0.0 (`StorageExtension::Register` API;
+      dual-path C++ compilation)

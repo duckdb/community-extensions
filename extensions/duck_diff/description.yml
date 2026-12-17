@@ -1,16 +1,17 @@
 extension:
   name: duck_diff
   description: Diff two relations (tables, queries) off a primary key, reporting per-key status (identical/different/left_only/right_only), a JSON summary of changed columns, and per-column left/right values.
-  version: 0.3.1
+  version: 0.4.0
   language: C++
   build: cmake
   license: MIT
   maintainers:
     - avaitla
+  opt_in_platforms: "linux_amd64_musl;linux_arm64_musl"
 
 repo:
   github: avaitla/duck_diff
-  ref: 9afb9a05ab3ab1b1cfbc27a8fdf2e81b157ed0b4
+  ref: 00f636e5a62ee9ba508148d2493006e2ae1734e9
 
 docs:
   hello_world: |

@@ -1,0 +1,108 @@
+extension:
+  name: duckflight
+  description: >-
+    Use DuckDB as your data warehouse. BI tools, psql, and other PostgreSQL or Arrow Flight SQL
+    clients can connect and query your DuckDB tables and your Iceberg, DuckLake, or Parquet data.
+    Authentication, TLS, and role-based access control are built in.
+  version: 0.2.7
+  language: Rust
+  build: cargo
+  license: MIT
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64;windows_amd64_rtools;windows_amd64_mingw;linux_amd64_musl"
+  opt_in_platforms: "osx_amd64"
+  requires_toolchains: "rust;python3"
+  maintainers:
+    - nicosuave
+
+repo:
+  github: sidequery/duckflight-extension
+  ref: e9774e73bce929bd2d40ed1df0fcb01cf67bb355
+  variegata: d6646edb7877ab65f39ffa1cfe53b5d090f3694b
+
+docs:
+  hello_world: |
+    -- Create the first administrator. The password is generated and returned once.
+    SELECT * FROM duckflight_init('alice');
+
+    CREATE TABLE trips AS SELECT 1 AS id, 'Lisbon' AS city;
+
+    -- Serve this database to PostgreSQL clients.
+    SELECT * FROM duckflight_serve('postgres', '127.0.0.1:5433');
+
+    -- From another terminal:
+    --   psql "host=127.0.0.1 port=5433 user=alice dbname=memory"
+    --   SELECT * FROM trips;
+    --   CREATE USER bob ROLE reader;
+  extended_description: |
+    DuckFlight lets other programs connect to DuckDB and run queries, the way they would with
+    a data warehouse. `psql`, JDBC, SQLAlchemy and BI tools connect as if it were PostgreSQL.
+    ADBC drivers connect over Arrow Flight SQL, and another DuckDB can attach it as a catalog.
+
+    Clients can query anything that DuckDB can: its own tables, attached databases, Iceberg and
+    DuckLake catalogs, and Parquet or CSV files in object storage. Everything runs inside the
+    DuckDB process that loaded the extension, so there is nothing else to deploy and no data to
+    copy. It works on a laptop, and a
+    [Docker image and Helm chart](https://github.com/sidequery/duckflight-extension/blob/main/docs/DOCKER.md)
+    are available for running it for a team.
+
+    Clients can connect over four protocols, which can run at the same time. One function,
+    `duckflight_serve(protocol, address)`, starts each of them:
+
+    | Protocol | `protocol` | Clients | Credentials |
+    | --- | --- | --- | --- |
+    | PostgreSQL wire | `postgres` | `psql`, Psycopg, JDBC, SQLAlchemy, BI tools | Passwords, tokens, OIDC, mTLS |
+    | Arrow Flight SQL | `flight` | ADBC drivers, DuckDB's Airport extension | Passwords, tokens, OIDC, mTLS |
+    | HTTP (Arrow IPC) | `http` | Anything that can `POST` JSON and read Arrow | Tokens, OIDC, mTLS |
+    | Quack | `quack` | Another DuckDB, through its `quack` extension | Tokens, OIDC, mTLS |
+
+    Every listener requires authentication, and an address other than loopback also requires
+    TLS. Users live in an account store beside the database and are managed with SQL through
+    any listener: `CREATE USER`, `ALTER USER`, `DROP USER` and `CREATE TOKEN ... FOR USER`. Each
+    user has the role `reader`, `writer` or `admin`, and one account works on all four
+    protocols with its password or its tokens. Changes apply to running listeners at once. No
+    config file is needed; an optional `duckflight.toml` adds TLS, OIDC providers and
+    client-certificate identities. On DuckDB 2.0.1, SQL-managed roles can also restrict clients
+    to specific tables, columns and rows, with column masks and row filters.
+
+    Version 0.2.0 replaced `duckflight_pg_serve`, `duckflight_flight_serve`,
+    `duckflight_http_serve` and `duckflight_quack_serve` with `duckflight_serve`. Users and
+    tokens in an existing `duckflight.toml` keep working until the account store is created,
+    and `duckflight_import` moves them into it.
+
+    Functions that start, stop and list listeners:
+
+    | Function | Purpose |
+    | --- | --- |
+    | `duckflight_serve(protocol, address, config_file := '')` | Starts a listener for `postgres`, `flight`, `http` or `quack` and returns its protocol and bound address. |
+    | `duckflight_servers()` | Lists running listeners and their bound addresses. |
+    | `duckflight_stop(protocol, address)` | Stops a listener and returns its status. |
+    | `duckflight_core_status()` | Reports whether the runtime loaded, with a reason when it did not. |
+
+    Functions that manage accounts from the DuckDB process that owns the database:
+
+    | Function | Purpose |
+    | --- | --- |
+    | `duckflight_init(admin)` | Creates the account store and its first administrator, and returns a generated password once. `password_file` supplies your own. |
+    | `duckflight_user_add(name, role := 'reader')` | Adds a user and returns a generated password once. |
+    | `duckflight_token_add(user, token_name)` | Adds a token for a user and returns it once. |
+    | `duckflight_accounts()` | Lists users with their roles and credentials. |
+    | `duckflight_import(config_file)` | Moves users and tokens from an older `duckflight.toml` into the account store. |
+    | `duckflight_config_check(config_file)` | Validates a config file the way a listener does and reports what it defines. |
+
+    Only the DuckDB process that owns the database can call these functions. A client connected
+    through a listener cannot, whatever its role; administrators manage accounts there with the
+    SQL statements above. Secrets are never function arguments, and the store holds only digests
+    and password verifiers.
+
+    DuckFlight runs on Linux and macOS, on amd64 and arm64. See the
+    [quickstart](https://github.com/sidequery/duckflight-extension/blob/main/README.md#quickstart),
+    [client examples](https://github.com/sidequery/duckflight-extension/blob/main/docs/CLIENTS.md),
+    [authentication](https://github.com/sidequery/duckflight-extension/blob/main/docs/AUTHENTICATION.md)
+    and [SQL access controls](https://github.com/sidequery/duckflight-extension/blob/main/docs/ACCESS_CONTROL.md).
+
+    The automatically detected functions below also include PostgreSQL compatibility macros,
+    such as `to_char` and `quote_ident`, and internal session and catalog helpers. They let
+    PostgreSQL queries and client metadata discovery work; they are not a complete
+    implementation of PostgreSQL's functions. Their catalog comments describe each one. The
+    native functions in the tables above have no catalog descriptions, because the table-function
+    C API they use does not provide a way to set them.

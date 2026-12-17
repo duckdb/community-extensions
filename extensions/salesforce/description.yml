@@ -1,17 +1,17 @@
 # Submission file for https://github.com/duckdb/community-extensions
 #
-# To publish via `INSTALL salesforce FROM community; LOAD salesforce;`, copy this
-# file to community-extensions/extensions/salesforce/description.yml in a fork of
-# duckdb/community-extensions and open a PR. The community CI builds + signs the
-# extension for every supported platform from the pinned repo ref below.
+# salesforce v0.23.1 submission (folds in the untagged v0.23.0). Report
+# Bridge resolves org-proven address/phone column tokens; macOS TLS validated
+# live (no setup needed) with a corrected verification-failure hint.
+# Supported matrix unchanged ({v1.5.6, v2.0.0, v2.0.1}). repo.ref pinned to
+# the v0.23.1 tag commit (git rev-parse v0.23.1^{commit}). Registry builds
+# against DuckDB v1.5.6, which this source supports.
 #
-# STAGED in flozer/duckdb-salesforce only. Submitting it is HUMAN-GATED (gate
-# C.5) and has NOT been done. Submission ref: v0.14.1.
 
 extension:
   name: salesforce
-  description: Read-only access to Salesforce orgs as DuckDB SQL tables over the official REST and Bulk APIs — OAuth refresh-token or JWT-bearer auth (credentials from inline options, environment variables, or an SFDX auth URL), native ATTACH, projection + predicate pushdown, COUNT pushdown, explicit server-side aggregates with GROUP BY, lazy/auto/Bulk transports with PK chunking (Bulk blob/base64 compatibility guard), a per-job API quota governor, parent + grandparent relationship STRUCT columns with diagnostics, queryAll (archived + deleted), Tooling-API fast schema, and metadata helpers (manual cache refresh, picklist values, record types).
-  version: 0.14.1
+  description: Read-only access to Salesforce orgs as DuckDB SQL tables over the official REST and Bulk APIs — OAuth refresh-token or JWT-bearer auth (credentials from inline options, environment variables, or an SFDX auth URL), native ATTACH, projection + predicate pushdown, COUNT pushdown, explicit server-side aggregates with GROUP BY, lazy/auto/Bulk transports with PK chunking (Bulk blob/base64 compatibility guard), a per-job API quota governor, parent + grandparent relationship STRUCT columns with diagnostics, queryAll (archived + deleted), Tooling-API fast schema, and metadata helpers (manual cache refresh, picklist values, record types). Requires DuckDB v1.5.6 or newer.
+  version: 0.23.1
   language: C++
   build: cmake
   license: MIT
@@ -27,7 +27,8 @@ extension:
 repo:
   github: flozer/duckdb-salesforce
   # community-extensions CI checks out exactly this ref to build + sign.
-  ref: v0.14.1
+  # tag v0.23.1
+  ref: 363f77a559d6cef68befa2362f308167d3798502
 
 docs:
   hello_world: |
@@ -55,4 +56,63 @@ docs:
     bearer, with credentials from inline options, environment variables, or an
     SFDX auth URL; credentials stay in memory and are never logged; TLS
     server-certificate verification is always on. Read-only: all mutating
-    catalog operations throw.
+    catalog operations throw. Since v0.15.1 every function self-documents
+    through duckdb_functions() (description, runnable example, real parameter
+    names), so SQL clients and AI agents can discover the surface from the
+    connection. Since v0.16.0-v0.17.0, no-group COUNT, COUNT(DISTINCT), MIN
+    and MAX queries push down transparently (kill-switch
+    sf_aggregate_pushdown; MIN/MAX need a sortable numeric/temporal/boolean
+    field; SUM/AVG deliberately stay local — the server sums in floating
+    point), salesforce_relationship_graph recurses child relationships up to
+    max_depth with cycle protection, and the Report Bridge resolves a report's
+    base object from the official reportTypeMetadata when the first category
+    is unambiguous. Built and tested against DuckDB v1.5.6, v2.0.0, and v2.0.1 (dual-line:
+    one source tree, version selected at build time; v1.5.2/v1.5.3 dropped in
+    v0.15.0, v1.5.4/v1.5.5 dropped in v0.21.0 - see CHANGELOG.md). Full
+    change history in this repo's CHANGELOG.md.
+    Since v0.23.1, macOS needs no TLS setup: the bundled OpenSSL trusts the
+    system bundle /etc/ssl/cert.pem (SSL_CERT_FILE only for a Keychain-only
+    corporate root, combined with that bundle). Report Bridge also maps
+    org-proven report column tokens (Contact ADDRESS2_* to Mailing*, PHONE1-3
+    to Phone/Fax/MobilePhone, User CELL to MobilePhone).
+    Since v0.22.1, client_secret is optional on every refresh-token path
+    (public connected apps such as the Salesforce CLI's have none; an empty
+    secret is omitted from the token request instead of being rejected as
+    invalid_client), and the BLOB base64 decoder no longer overflows a signed
+    integer (output unchanged).
+    Since v0.22.0, DuckDB v2.0.1 is a supported baseline alongside v1.5.6
+    and v2.0.0 (v2.0.1 is a bugfix patch on the v2.0 LTS line; no source
+    change - the dual-line v2.x path already covers it).
+    Since v0.21.0, the supported DuckDB set was reduced to v1.5.6 + v2.0.0
+    (v1.5.4/v1.5.5 dropped, scope reduction; runtime unchanged).
+    Since v0.20.2, the vcpkg manifest version matches the release provenance;
+    this metadata-only patch carries the same runtime code as v0.20.1.
+    Since v0.20.1, DuckDB 2.0 table-function emissions synchronize logical
+    chunk cardinality with child vector sizes, and REST/Bulk relationship
+    decoders mark populated parent STRUCT values valid explicitly, fixing
+    projected STRUCT IS NULL results while preserving 1.5.x behavior.
+    Since v0.20.0, DuckDB v2.0.0 is a supported baseline alongside v1.5.x
+    (same features on both lines, including the transparent COUNT(DISTINCT)
+    pushdown, which recognizes 2.0's split-aggregate plan shape).
+    Since v0.19.2, salesforce_deleted_ids returns latest_date_covered (the
+    getDeleted coverage frontier, for wide-window sweep checkpoints), the
+    read_only ATTACH option is accepted as a documented no-op (the catalog is
+    read-only by design), Id literals in =/!=/IN filters are validated at
+    plan time (15/18 alphanumeric chars; clear error instead of Salesforce's
+    generic INVALID_QUERY_FILTER_OPERATOR), and the per-attempt HTTP read
+    timeout is tunable via sf_timeout_read_s (default 60s, cap 3600s).
+    Since v0.19.1,
+    salesforce_deleted_ids paginates its queryAll sweep (v0.19.0 truncated at
+    exactly 2,000 ids) and uses the Replication API getDeleted() as the
+    default source for ANY window width (the 15-minute cap was an incorrect
+    assumption; latestDateCovered resume + boundary dedup), covering objects
+    with no IsDeleted field (e.g. User).
+    Since v0.19.0, salesforce_deleted_ids(catalog, object, since, until)
+    surfaces the ids deleted in the org within a window (Replication API
+    getDeleted for exact deletion timestamps; a queryAll IsDeleted scan as
+    fallback for wider windows), salesforce_bulk_resume(catalog, job_id)
+    re-streams the results of an existing Bulk query job (recovery without
+    re-running it), salesforce_scan(catalog, object, filter, ...) scans an
+    sObject directly with per-call overrides, transient HTTP failures retry
+    with tunable sf_retry_max/sf_retry_backoff_ms, and well-known Salesforce
+    errorCodes surface with embedded remedy hints.

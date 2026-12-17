@@ -1,5 +1,5 @@
 docs:
-  extended_description: For more information regarding usage, see the [documentation](https://query.farm/duckdb_extension_jsonata.html).
+  extended_description: For more information regarding usage, see the [documentation](https://query.farm/products/extensions/jsonata/).
 extension:
   build: cmake
   description: The JSONata extension for DuckDB enables expressive, JSON-focused querying
@@ -13,4 +13,5 @@ extension:
 repo:
   andium: 9ff14fb21b6cd07371070c758978043e115a2eb0
   github: query-farm/jsonata
-  ref: aad1d6a98368714182ff50d3e1008480f9247c79
+  ref: 3c64d4ca993743128d117bd15a8be146a2344c2c
+  variegata: cbbd6d3b944e2d1e9e8790c8a10197108f6aa011

@@ -1,7 +1,7 @@
 extension:
   name: cache_httpfs
   description: Read cached filesystem for httpfs
-  version: 0.14.2
+  version: 0.15.1
   language: C++
   build: cmake
   license: MIT
@@ -12,7 +12,8 @@ extension:
 
 repo:
   github: dentiny/duck-read-cache-fs
-  ref: 933957df0631fc62d62cb851ece11aa26f72f08a
+  ref: 47969142bf3487df15e55b589849c8d599ea28ff
+  variegata: 57ad2686b50c7338477dbb63bb6880631b8e66b2
 
 docs:
   hello_world: |

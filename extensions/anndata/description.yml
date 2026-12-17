@@ -1,16 +1,17 @@
 extension:
   name: anndata
   description: Read AnnData (.h5ad) files for single-cell genomics data analysis, with support for local and remote (HTTP/HTTPS/S3) files
-  version: 0.14.5
+  version: 0.16.0
   language: C++
   build: cmake
+  excluded_platforms: "wasm_mvp;wasm_threads"
   license: MIT
   maintainers:
     - honicky
 
 repo:
   github: honicky/anndata-duckdb-extension
-  ref: 283a556a3258f251a45691b5df64940a161d0eb5
+  ref: a06b5edeee215fc76cf76b5a39d84bcefc93164e
 
 docs:
   hello_world: |

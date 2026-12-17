@@ -1,0 +1,62 @@
+extension:
+  name: decide_amox
+  description: Classify text in SQL with local OneJev1.6 decision models (0.8B/4B/9B, GGUF) through llama.cpp - choices with per-option probabilities, yes/no probabilities and a DECIDE clause, no external API
+  version: '0.1.1'
+  language: C++
+  build: cmake
+  license: MIT
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_mingw;linux_amd64_musl;osx_amd64"
+  maintainers:
+    - DSandovalFlavio
+
+repo:
+  github: DSandovalFlavio/desision_model_extension_duckdb
+  # DuckDB 2.0.1. Commit with a green Main Extension Distribution Pipeline (extension-ci-tools v2.0-cyanoptera).
+  ref: 7f4f921225626c39bbae6c078ef6657206d80884
+
+docs:
+  hello_world: |
+    INSTALL decide_amox FROM community;
+    LOAD decide_amox;
+
+    -- The default model (OneJev1.6-4B, 2.7 GB, Apache-2.0) is downloaded from Hugging Face on first use
+    -- and verified by SHA-256. For a smaller download: SET amox_model = 'onejev-0.8b';
+    SELECT amox_yes_no('Lose 15 kg in 7 days with no diet or exercise thanks to this pill',
+                       'Does this ad promise miraculous or misleading health results?') AS p_yes;
+
+    -- Run LOAD and the first DECIDE as two separate statements.
+    FROM (VALUES ('I love it, it arrived a day early'), ('Broken on arrival, nobody answers')) t(review) DECIDE (
+        CHOOSE 'What sentiment does this review express?' AMONG (
+            positive 'Satisfaction, praise or recommendation',
+            negative 'Complaint, anger or disappointment',
+            neutral  'Question or plain information') AS sentiment,
+        ASK 'Does the customer report a problem?' AS problem
+        GIVEN review
+    );
+  extended_description: |
+    **decide_amox** runs Jev-style "System One" decision models locally, from SQL. You give it a text, a
+    question and options; in one forward pass the model returns a probability for every option, read from the
+    logits of the option letters, without generating text. It ships the
+    [OneJev1.6](https://huggingface.co/mradermacher/OneJev1.6-4B-GGUF) family (Apache-2.0) in three sizes,
+    `onejev-0.8b`, `onejev-4b` (default) and `onejev-9b`, running on statically linked llama.cpp.
+    Questions and options can be in Spanish or English.
+
+    - `FROM t DECIDE (CHOOSE question AMONG (key 'description', ...) AS name, ASK question AS name, ... GIVEN
+      columns)` adds `name`, `name_confidence` and `name_probabilities` per question.
+    - `amox_choose(text, question, options [, model])` returns the choice, its confidence and every option's
+      probability; options are a MAP of name to description or a list of names. `amox_yes_no(text, question)`
+      returns P(yes). Both also take the clause's words: `amox_choose('Team?' AMONG (billing, tech) GIVEN subject, message)`.
+    - `amox_models()` lists the models and whether they are downloaded; `amox_download()` fetches one. Downloads
+      use `httpfs` and are verified against a pinned SHA-256. For offline use, set `amox_auto_download = false`
+      and point `amox_model_dir` at a folder with the GGUF files.
+    - Rows are batched across sequences, duplicates are evaluated once, and answers are kept in an LRU cache.
+      `amox_stats()` reports tokens/s and decisions/s.
+
+    Builds from community extensions run on the CPU (Metal on macOS). A CUDA build for Windows (NVIDIA GPUs from
+    Pascal to Ada) is attached to the [GitHub releases](https://github.com/DSandovalFlavio/desision_model_extension_duckdb/releases).
+    Documentation in English and Spanish is in the
+    [repository](https://github.com/DSandovalFlavio/desision_model_extension_duckdb#readme).
+
+    The extension is MIT licensed; the OneJev1.6 weights are Apache-2.0. The probabilities are not calibrated
+    for your data: validate thresholds on a labelled sample, and do not use it for high-risk decisions about
+    people without independent validation.

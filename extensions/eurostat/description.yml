@@ -1,17 +1,18 @@
 extension:
   name: eurostat
   description: Extension that adds support for reading data from EUROSTAT database using SQL.
-  version: 0.5.0
+  version: 0.7.0
   language: C++
   build: cmake
   excluded_platforms: "windows_amd64_mingw"
+  opt_in_platforms: "osx_amd64"
   license: MIT
   maintainers:
     - ahuarte47
 
 repo:
   github: ahuarte47/duckdb-eurostat
-  ref: ab635823270880d6f668b07a4cda46f00532634a
+  ref: 86c1a2b64ee9f21defca800868409c70e1e0bf03
 
 docs:
   hello_world: |

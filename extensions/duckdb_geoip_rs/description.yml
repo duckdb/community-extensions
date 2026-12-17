@@ -1,18 +1,18 @@
 extension:
   name: duckdb_geoip_rs
   description: Retrieve geo ip data from MMDB database
-  version: 0.2.4
+  version: 0.3.1
   language: Rust
   build: cmake
   license: MIT
-  excluded_platforms: "windows_amd64_rtools;windows_amd64_mingw;linux_amd64_musl;wasm_mvp;wasm_eh;wasm_threads"
+  excluded_platforms: "windows_amd64_rtools;wasm_mvp;wasm_eh;wasm_threads;linux_amd64_musl"
   requires_toolchains: "rust;python3"
   maintainers:
     - william-billaud
 
 repo:
   github: william-billaud/duckdb-geoip-rs
-  ref: 111b183fac68bbf7cd88b3580e54af670391fda6
+  ref: e92992331128de08c3f34797c2b36b3d928a4552
 
 docs:
   hello_world: |

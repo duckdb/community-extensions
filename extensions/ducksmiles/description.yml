@@ -1,42 +1,69 @@
 extension:
   name: ducksmiles
-  description: Cheminformatics toolkit for DuckDB - SMILES, InChI, MOL/SDF, PDB, SELFIES, Wildman-Crippen LogP, Morgan/ECFP fingerprints, and Tanimoto similarity from SQL
-  version: 0.4.0
+  description: Cheminformatics and CPU numerical analytics for DuckDB - molecular formats, descriptors, fingerprints, similarity, regression, statistical inference, experimental design, time series, reliability and model evaluation from SQL
+  version: 0.10.0
   language: C++
   build: cmake
+  requires_toolchains: rust
+  test_config: >-
+    {"test_env_variables":{"DUCKDB_TEST_ON_INIT":"LOAD '{BUILD_DIR}/extension/ducksmiles/ducksmiles.duckdb_extension';","T":"\"test/*\" --test-flags='--require ducksmiles --require json' --fail-require-skip","DUCKDB_TEST_STATICALLY_LOADED_EXTENSIONS":"['core_functions','json']"}}
   license: MIT
   maintainers:
     - nkwork9999
 
 repo:
   github: nkwork9999/duckSMILES
-  ref: 51c796e9340e70c0ff8592771782916954fb4b08
+  ref: b7b44ec20c59d79b19f439d24c2c8280aa2e59ee
 
 docs:
   hello_world: |
+    -- Number of different bits between two binary fingerprints: 2
+    SELECT chem_fp_hamming(unhex('03'), unhex('06'));
+
+    -- Davies HLB for n-butanol (manually assigned groups)
+    SELECT chem_davies_hlb(MAP {'hydrocarbon': 4, 'free_hydroxyl': 1});
+    -- 7.0
+
     -- Parse SMILES and get molecular formula
     SELECT mol_formula('CCO');
     -- C2H6O
+
+    -- All 291 molecular descriptors in catalog order
+    SELECT mol_descriptor_catalog_json(), mol_descriptor_values_json('CCO');
 
     -- Calculate molecular weight
     SELECT round(mol_weight('c1ccccc1'), 2);
     -- 78.11
 
-    -- Wildman-Crippen LogP (matches RDKit)
-    SELECT round(logp_crippen('CCO'), 4);
-    -- -0.0014
+    -- Wildman-Crippen LogP and molar refractivity (match RDKit)
+    SELECT round(logp_crippen('CCO'), 4), round(mol_mr('c1ccccc1'), 3);
+    -- -0.0014, 26.442
 
-    -- Morgan/ECFP fingerprint as 2048-bit BLOB (ECFP4 default)
-    SELECT bit_count(CAST(morgan_fp_bits('CC(=O)Oc1ccccc1C(=O)O') AS BIT));
-    -- 26   (aspirin popcount)
+    -- QED drug-likeness score (RDKit Chem.QED, weights_mean)
+    SELECT round(qed('CC(=O)Oc1ccccc1C(=O)O'), 3);
+    -- 0.550   (aspirin)
 
-    -- Tanimoto similarity between two fingerprint BLOBs (no CAST AS BIT needed)
+    -- Drug-likeness rule panels + toxicophore alerts
+    SELECT lipinski_violations('CC(=O)Oc1ccccc1C(=O)O'),
+           druglikeness_pass('CC(=O)Oc1ccccc1C(=O)O', 'veber'),
+           structural_alerts_json('O=Cc1ccccc1');
+    -- 0, 1, ["aldehyde","aldehyde_any"]
+
+    -- Morgan/ECFP fingerprint + similarity between two BLOBs
     SELECT round(tanimoto_bit(morgan_fp_bits('CCO'), morgan_fp_bits('CCN')), 4);
     -- 0.3333
 
-    -- Validate and extract InChI layers
-    SELECT inchi_formula('InChI=1S/C2H4O2/c1-2(3)4/h1H3,(H,3,4)');
-    -- C2H4O2
+    -- In-silico docking: SMILES ligand vs PDB receptor -> ranked poses (JSON)
+    SELECT dock('CCO', :receptor_pdb, 1.7,0.2,0.5, 8,8,8, 20, 42);
+
+    -- Retrospective virtual-screening enrichment over a docked, labelled library
+    SELECT roc_auc(list(score), list(is_active)),
+           enrichment_factor(list(score), list(is_active), 0.01),
+           bedroc(list(score), list(is_active), 20.0)
+    FROM docked_library;
+
+    -- CPU PCA on a numeric matrix, returning versioned JSON
+    SELECT chem_pca([[1.0,2.0],[2.0,4.0],[3.0,6.0]], [1.0,0.0]);
 
     -- Convert SMILES to SELFIES (ML-friendly notation)
     SELECT smiles_to_selfies('CCO');
@@ -47,32 +74,131 @@ docs:
     library dependencies (no RDKit required).
 
     **Supported Formats:**
-    - SMILES: Molecular validation, formula, weight, atom/bond counts, LogP
-    - InChI/InChIKey: Layer extraction, stereochemistry detection, skeleton matching
-    - MOL/SDF: V2000/V3000 block parsing, molecule counting
-    - PDB/CIF/XYZ: Protein structure analysis (atom, chain, residue, model counts)
-    - SELFIES: Bidirectional SMILES-SELFIES conversion for ML pipelines
+    - SMILES: validation, formula, weight, atom/bond counts, canonicalization, aromaticity
+    - InChI/InChIKey: layer extraction, stereochemistry detection, skeleton matching
+    - MOL/SDF: V2000/V3000 block parsing, 3D geometry, molecule counting
+    - PDB/CIF/XYZ: protein structure analysis (atom, chain, residue, model counts)
+    - SELFIES: bidirectional SMILES-SELFIES conversion for ML pipelines
 
-    **39 scalar SQL functions** for molecular property extraction, format conversion,
-    structural comparison, and physicochemical property prediction. Ideal for
-    cheminformatics datasets, drug discovery pipelines, and molecular ML feature
-    engineering.
+    **448 documented SQL overloads**, including a Davies HLB calculator and
+    a table of the 13 signed group contributions. Molecular methods cover property extraction, format conversion,
+    structural comparison, fingerprinting, similarity search, drug-likeness /
+    toxicophore filtering, and structure-based virtual screening.
 
-    **LogP:** `logp_crippen()` implements the Wildman-Crippen atom-contribution
-    method (110 SMARTS patterns, 68 atom types) and matches RDKit's
-    `Crippen.MolLogP` exactly for small molecules.
+    Function descriptions, meaningful argument names, runnable examples and
+    categories are discoverable through `duckdb_functions()` for every overload.
+    Filter with `list_contains(categories, 'ducksmiles')` after loading the extension.
 
-    **Morgan / ECFP fingerprint:** `morgan_fp_bits()` ports RDKit's MorganGenerator
-    (layered BFS + hash_combine + dead-atom dedup) to Rust and returns a fixed-width
-    bit vector as `BLOB`. Defaults to ECFP4 (radius=2, 2048 bit); 3-arg overload
-    `morgan_fp_bits(smi, radius, n_bits)` exposes full control.
+    **Descriptors (RDKit-faithful ports):**
+    - 21 structural-profile functions: fragments, formal charge, hydrogen and
+      bond counts, ring membership, elemental counts, fractions, isotope-aware
+      heavy-atom mass and mean heavy-atom degree. A pinned RDKit 2025.09.6
+      reference suite checks 4,510 inputs; this is finite-corpus validation,
+      not a guarantee of full RDKit parser/sanitizer equivalence.
+    - `logp_crippen()` / `mol_mr()` - Wildman-Crippen LogP and molar refractivity.
+    - `tpsa()` - Ertl topological polar surface area.
+    - `qed()` - QED drug-likeness (Bickerton 2012), a port of RDKit `Chem.QED`.
+    - Lipinski set: `num_h_donors()`, `num_h_acceptors()`, `num_rotatable_bonds()`,
+      `fraction_csp3()`, `num_heteroatoms()`, and the full ring-count descriptor family.
 
-    **Tanimoto similarity:** `tanimoto_bit(BLOB, BLOB) -> DOUBLE` computes
-    `popcount(a & b) / popcount(a | b)` directly on raw BLOB bytes (no
-    `CAST AS BIT` round-trip), processing 8 bytes at a time via `count_ones()`
-    so it lowers to POPCNT on x86_64 / CNT on aarch64. Mismatched lengths raise
-    a clear `InvalidInputException`; empty-vs-empty returns `0.0` (RDKit
-    convention). The SQL-level `bit_count(a & b)::DOUBLE / bit_count(a | b)`
-    is still available and produces bit-exact identical results.
+    **Mass context and native graphs:**
+    - Isotope-labelled formula masses, average formula weights, composition JSON,
+      conservative CHNOFClBrI DBE and signed mass-error ppm calculations.
+    - MOL/SDF parsing preserves unnamed records, sparse V3000 IDs and double-precision
+      geometry; malformed block boundaries and bond references are rejected.
+    - `formula_exact_mass()` parses supported flat formulas strictly.
+    - `adduct_neutral_mass()` and `adduct_precursor_mz()` perform versioned
+      arithmetic for 29 explicit adduct labels, including signed electron corrections.
+    - `mol_graph_json()` exports a versioned native atom/bond graph in input
+      order with explicit hydrogen vertices, isotope, charge and raw stereo tokens.
+      This sidecar is not pretrained-model tensors or full RDKit sanitization.
+    - Unsupported or malformed inputs return NULL.
 
-    **Architecture:** Rust (core logic, 5 crates) + C++ (DuckDB integration via FFI)
+    **Fingerprints & similarity:**
+    - `morgan_fp_bits()` (Morgan/ECFP-style, radius 2 / 2048-bit default) and
+      `maccs_keys()` (167-bit MACCS). Morgan bit positions are not claimed to
+      be identical to RDKit's MorganGenerator.
+    - Full bit-fingerprint similarity family over raw BLOBs, faithful to RDKit
+      `DataStructs/BitOps.cpp`: `tanimoto_bit`, `dice_bit`, `cosine_bit`, `kulczynski_bit`,
+      `sokal_bit`, `mcconnaughey_bit`, `asymmetric_bit`, `braun_blanquet_bit`,
+      `russel_bit`, and asymmetric `tversky_bit(a, b, alpha, beta)`.
+
+    **Structure tools:** SMARTS substructure search/counting, Bemis-Murcko and generic
+    scaffolds, scaffold networks, ring-system extraction, maximum common substructure
+    (MCS), and MolHash standardization.
+
+    **Drug-likeness & toxicophore filtering:**
+    - `admet_json()` - a full report: descriptors plus six drug-likeness rule panels.
+    - `druglikeness_pass(smiles, rule)` for Lipinski, Veber, Ghose, Egan, Muegge and
+      Lead-likeness; `lipinski_violations()` for the Rule-of-Five count.
+    - `structural_alerts_json()` / `structural_alert_count()` over a curated
+      Brenk / PAINS reactive-group toxicophore catalogue.
+
+    **In-silico docking pipeline (structure-based virtual screening, end-to-end in SQL):**
+    - `smiles_to_pdbqt()` - 3D conformer generation (distance geometry + an L-BFGS-
+      minimised lite force field with aromatic-ring planarity) emitted as PDBQT.
+    - `prepare_receptor(pdb, ph)` - pH-dependent protonation states + polar-hydrogen
+      addition, so the receptor can donate H-bonds.
+    - `dock(smiles, pdb, cx, cy, cz, sx, sy, sz, n_runs, seed [, ph])` - flexible
+      torsion-tree docking with an AutoDock-Vina-style scoring function and 3D affinity
+      maps; returns ranked poses with coordinates as JSON.
+    - Retrospective-validation harness: `roc_auc`, `enrichment_factor(fraction)`,
+      `bedroc(alpha)` to measure how well a docked library enriches known actives.
+
+    **CPU numerical analytics:**
+    - 267 functions for descriptive/inferential statistics, regression, mixed/latent
+      models, IRT/SEM, causal evaluation, experimental design, quality/reliability,
+      time series, functional preprocessing, numeric text analysis and spatial models.
+    - Numeric matrices and ordered parameter lists; versioned JSON results, reusable
+      fitted models, and NULL for invalid or resource-limited inputs. No GPU or Python
+      runtime is required. Existing molecular methods remain available.
+    - Complete SQL examples, parameter contracts, validation evidence and remaining
+      gaps are in the [README](https://github.com/nkwork9999/duckSMILES#cpu-analytics-complete-sql-api-reference).
+      These are bounded partial method contracts; full JMP equivalence is not claimed.
+
+    The new bounded CPU methods include censored regression, estimated spatial
+    covariance, static SVG histograms/box plots and ordered categorical ML with
+    saved prediction. JMP default Lasso, sandwich inference and full plot options
+    remain explicitly incomplete in the source README.
+
+    **Materials and liquid viscosity (0.7.0):**
+    - Composition descriptors support positive fractional amounts and groups.
+    - ABX3 site radii and charges yield Goldschmidt and octahedral factors and
+      a charge-balance report; no phase-stability classification is inferred.
+    - Solvent/additive molecular features reuse the native RDKit-defined
+      descriptor implementations, with mole-fraction mixture feature moments.
+    - Temperature-dependent liquid viscosity evaluation, experimental log-OLS
+      fitting, and logarithmic mixing with optional binary Grunberg-Nissan G12.
+    - No new runtime dependencies. Units, assumptions and reference validation:
+      [MATERIALS.md](https://github.com/nkwork9999/duckSMILES/blob/bc898ea130d08fc02136e226fb55e9887f6cd27c/MATERIALS.md).
+
+    **Architecture:** Rust (core logic, zero external chemistry crates) + C++ (DuckDB
+    integration via FFI).
+
+    The native mol_descriptor_summary(smiles) function returns average molecular weight,
+    heavy-atom count and ring count in one STRUCT from a single parse. The source
+    repository also includes a Python typed mass-window join and a batched descriptor
+    reader.
+
+    Use sdf_projected_properties_json(sdf, names) to read selected tags with original SDF record numbers.
+    The community extension installs the native SQL functions, including
+    morgan_fp_bits and tanimoto_bit. The source repository also provides a
+    Python helper for typed molecular search, versioned fingerprint indexes,
+    descriptor caching, and scaffold-based dataset splitting. Its FingerprintIndex
+    computes the eligible popcount range once per query before exact Tanimoto
+    scoring. Set `use_segments=True` when constructing the index to try an
+    experimental bound over eight 256-bit segments of a 2048-bit fingerprint.
+    [Example and benchmark results](https://github.com/nkwork9999/duckSMILES#exact-molecular-similarity-search).
+
+    [English project documentation](https://nkwork9999.github.io/duckSMILES/).
+
+    Version 0.9.0 adds 20 functions for comparing binary fingerprints, working
+    with mass tolerances and measuring peaks in a mass spectrum.
+    [SQL reference and examples](https://github.com/nkwork9999/duckSMILES/blob/063c17faa97d55eea72602377e74e0599e9d66c7/docs/fingerprint_spectra.md).
+
+    Version 0.10.0 adds `chem_linked_charts_html` to export an interactive
+    HTML report from measured or calculated properties. Range sliders update
+    all views and each scatter plot has an independent linear fit. The report
+    includes line plots, histograms, grouped box plots, group means and density
+    heatmaps linked by observation ID.
+    [SQL example and report format](https://github.com/nkwork9999/duckSMILES/blob/b7b44ec20c59d79b19f439d24c2c8280aa2e59ee/docs/linked_charts.md).

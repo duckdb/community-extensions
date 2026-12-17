@@ -1,7 +1,7 @@
 extension:
   name: plinking_duck
-  description: Read PLINK 2 genomics file formats and run common genetic analyses directly in SQL
-  version: 0.8.2
+  description: Read and write PLINK 2 genomics file formats and run common genetic analyses directly in SQL
+  version: 0.18.1
   language: C++
   build: cmake
   license: MIT
@@ -11,7 +11,23 @@ extension:
 
 repo:
   github: teaguesterling/plinking_duck
-  ref: b32b0cde755ee261ad4e25ca6634e9bc1c560786
+  # Post-#3079 keys: ref = the default build (the DuckDB 2.0 line, v2.0.1); variegata
+  # = the DuckDB v1.5.6 build (explicit, not left to fall back to ref); ref_next = the
+  # dormant prerelease slot (build_next test_against_latest is if:false).
+  #
+  # v0.18.1 is a PATCH release for the DuckDB v2.0.1 line, no breaking change. It fixes
+  # plink_pca returning 0 rows or wrong eigenvalues under threads > 1 (#155), and a
+  # region := read that raised a Conversion Error (or, for '\x41', returned contig A's
+  # rows) with a non-ASCII or backslash contig (#157). A .pvar.parquet region read opens
+  # the file 3 times, not 5 (#127).
+  #
+  # ref / ref_next advance to the v0.18.1 commit (baf5f2b). variegata stays PINNED at the
+  # v0.14.2 commit (7a34f3ab), the last commit that builds on v1.5.6. baf5f2b is green on
+  # its push-to-main run (45891110427) on DuckDB v2.0.1: ran tests: 159 passed on
+  # linux_amd64 and osx_arm64; linux_arm64 is compiled, not tested.
+  ref: baf5f2ba642b30cfc7eed3a15b52ca8b53aaabea
+  variegata: 7a34f3ab8d76534aaebed0aaa88e8ef27099f4e6
+  ref_next: baf5f2ba642b30cfc7eed3a15b52ca8b53aaabea
 
 docs:
   hello_world: |
@@ -42,8 +58,15 @@ docs:
     - `read_pvar(path | [paths])` — variant metadata (.pvar/.bim); a list row-concatenates multiple files
     - `read_psam(path)` — sample metadata (.psam/.fam)
     - `read_pgen(path)` — binary genotypes (.pgen)
-    - `read_pfile(prefix | [prefixes])` — unified fileset reader with orient modes (variant/genotype/sample), sample subsetting, region and variant filtering; accepts a list of prefixes to read a variant-sharded fileset (identical samples) as one table
+    - `read_pfile(prefix | [prefixes])` — unified fileset reader with orient modes (variant/genotype/sample), sample subsetting, region and variant filtering; a list of prefixes reads a variant-sharded fileset (identical samples) as one table, and `combine_samples := 'concatenate' | 'disjoint'` reads a sample-sharded cohort (one shared `.pvar`) as one table; and `read_pfile(catalog := '<cohort>.pfile.json')` reads a version-2 matrix as one 2-D cohort across its variant and sample blocks. `read_pfile('<prefix>')` now also discovers a `<prefix>.pfile.json` catalog beside the prefix, `catalog :=` reads version-1 catalogs (a sharded cohort or single fileset) as well, and a `WHERE` on `CHROM`/`POS` or `IID` prunes catalog cells on both axes before they are read
     - `read_plink_vcf(path)` — fast biallelic genotype extraction from VCF/VCF.gz (~3x faster than htslib)
+
+    **Writing & catalogs:**
+    - `COPY (…) TO 'out' (FORMAT pvar | psam | pgen | pfile)` — write PLINK 2 filesets from SQL. `shard_by '<col>'` splits a cohort into one fileset per key (e.g. per chromosome); `shard_samples {label: [iids], …}` splits it along the sample axis into named groups over one shared `.pvar`; giving both at once writes a **matrix** — an M × N grid of filesets described by a `"pfile_catalog": 2` catalog. A `COPY` errors if its output already exists — add `force` to replace it
+    - `.pfile.json` catalog — a thin JSON catalog over a set of filesets (a shared `.pvar`/`.psam` plus per-file partition and genomic-range annotations); the sharded writers emit one as their manifest. The **matrix form** (`"pfile_catalog": 2`) tiles a sparse 2-axis variants × samples grid of filesets with catalog-defined typed keys, pruned on both axes
+    - `ATTACH 'cohort.pfile.json' (TYPE pfile_catalog)` — expose any catalog (a single fileset, a sharded cohort, or a matrix) as a read-only database with `variants`, `samples`, `genotypes`, `cells`, and per-axis block relations; pushdown-aware and DETACH-clean
+    - `read_pfile_catalog(path)` — parse, verify, and prune a catalog (1-D or the v2 matrix), returning one row per surviving shard/cell with resolved companion paths (text or parquet)
+    - `read_pfile_catalog_metadata(path)` / `read_pfile_catalog_layout(path)` — inspect a catalog without reading data: its declared schema, and its full chunk map (one row per cell, holes included)
 
     **Analysis functions:**
     - `plink_freq` — per-variant allele frequencies via fast genotype counting

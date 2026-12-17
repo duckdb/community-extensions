@@ -3,8 +3,13 @@ on:
   workflow_dispatch:
     inputs:
       duckdb_version:
+        description: "DuckDB version label; with duckdb_commit, the tag need not exist"
         type: string
       duckdb_tag:
+        description: "Optional version override; defaults to duckdb_version when duckdb_commit is provided"
+        type: string
+      duckdb_commit:
+        description: "Exact DuckDB source commit; overrides the checkout selected by duckdb_version"
         type: string
       ci_tools_version:
         type: string
@@ -52,6 +57,7 @@ jobs:
     with:
       extension_name: ${{ matrix.extension_name }}
       duckdb_version: ${{ inputs.duckdb_version }}
+      duckdb_commit: ${{ inputs.duckdb_commit }}
       duckdb_tag: ${{ inputs.duckdb_tag }}
       deploy: ${{ inputs.deploy }}
       ci_tools_version: ${{ inputs.ci_tools_version }}

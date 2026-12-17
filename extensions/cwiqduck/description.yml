@@ -1,7 +1,7 @@
 extension:
   name: cwiqduck
   description: DuckDB filesystem extension for CWIQ FS
-  version: 0.1.0
+  version: 0.1.2
   language: C++
   build: cmake
   license: MIT
@@ -11,4 +11,4 @@ extension:
 
 repo:
   github: cwiq-os/cwiqduck
-  ref: b8bb1d3baa276c838a5673999f7f1b2975cb3a12 
+  ref: c1ba5ab5e5751e5296e928f34a242a7af9422a49 

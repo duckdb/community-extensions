@@ -1,7 +1,7 @@
 extension:
   name: hive_metastore
   description: Attach Apache Hive Metastore as a native DuckDB catalog and read/write the data inside with ease!
-  version: 0.2.0
+  version: 0.3.0
   language: C++
   build: cmake
   license: MIT
@@ -15,7 +15,8 @@ extension:
 repo:
   github: ilum-cloud/duckdb-hive-metastore
   next: 358bab899039c5934507aee66c67df3d37671ce0
-  ref: 182aea05140728a50cddc79eecce3399617da1ce
+  ref: da8bde865ad3f09b9111b033bfd4382a19ce27cb
+  variegata: ea8f94eccbe906690203842ed49abc242ea2354d
   andium: 60f4912c75f86a89f98e28925bad7159415641cb
 
 docs:
