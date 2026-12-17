@@ -1,7 +1,7 @@
 extension:
   name: finetype
-  description: Semantic type classification - detects 253 data types (emails, URLs, dates, UUIDs, currencies, etc.) from raw strings
-  version: 0.6.69
+  description: Semantic type classification - detects 259 data types (emails, URLs, dates, UUIDs, currencies, etc.) from raw strings
+  version: 0.6.70
   language: Rust
   build: cargo
   license: MIT
@@ -15,8 +15,8 @@ extension:
 
 repo:
   github: meridian-online/finetype
-  ref: a626e542dad245f707d3713918293ffe5671c5ac
-  ref_next: a626e542dad245f707d3713918293ffe5671c5ac
+  ref: 61ab2abd23024b02275c6aaf88dbd6eaf6733116
+  ref_next: 61ab2abd23024b02275c6aaf88dbd6eaf6733116
   variegata: a8ec8663862d28b1b9e0794f5026efbdb2ea3836
 
 docs:
@@ -67,15 +67,15 @@ docs:
 
     -- Check the installed extension version
     D SELECT finetype_version();
-    ┌────────────────────┐
-    │ finetype_version() │
-    │      varchar       │
-    ├────────────────────┤
-    │ finetype 0.6.69    │
-    └────────────────────┘
+    ┌───────────────────────────────────────────────────────────────────────────┐
+    │                            finetype_version()                             │
+    │                                  varchar                                  │
+    ├───────────────────────────────────────────────────────────────────────────┤
+    │ finetype 0.6.70 (model sha256:9cedbbce763f, 240 labels, rev 9ae2112f37e4) │
+    └───────────────────────────────────────────────────────────────────────────┘
 
   extended_description: |
-    FineType is a semantic type classifier that detects 253 data types from raw string values. A
+    FineType is a semantic type classifier that detects 259 data types from raw string values. A
     multi-branch neural network labels each value, mapping it into a three-level taxonomy:
     `domain.category.type`.
 
@@ -234,19 +234,20 @@ docs:
     type, confidence, recommended DuckDB type, and original value for each field.
 
     ### `finetype_version() → VARCHAR`
-    Returns the extension version string.
+    Returns the extension version and model identity (weights SHA-256 prefix, label count, and pinned
+    revision).
 
     > **Names and aliases.** From 0.6.69 every function carries the `finetype_` prefix. The earlier
     > `ft_` names (`ft_profile`, `ft_detail`, `ft_validate`, `ft_validate_text`, `ft_infer`,
-    > `ft_cast`, `ft_unpack`, `ft_version`) remain registered in 0.6.69 as deprecated aliases and are
-    > removed in 0.6.70 (`finetype_package_labels` has no `ft_` alias). DuckDB 1.x and 2.0.0 keep the
-    > builds already served by the community registry.
+    > `ft_cast`, `ft_unpack`, `ft_version`) remain registered as deprecated aliases
+    > (`finetype_package_labels` has no `ft_` alias). DuckDB 1.x and 2.0.0 keep the builds already
+    > served by the community registry.
 
     ## Type Taxonomy
 
-    253 types organized into 7 domains:
+    259 types organized into 7 domains:
     - **container**: JSON, XML, CSV, arrays, key-value (12 types)
-    - **datetime**: dates, times, timestamps, epochs, durations, offsets (89 types)
+    - **datetime**: dates, times, timestamps, epochs, durations, offsets (95 types)
     - **finance**: currencies, accounting, market identifiers, transactions (29 types)
     - **geography**: coordinates, locations, addresses, transportation (26 types)
     - **identity**: names, emails, phones, payments, medical (35 types)
