@@ -1,0 +1,30 @@
+extension:
+  name: erpl_edi
+  version: 2026.12.17
+  description: Read and write e-invoices (ZUGFeRD/Factur-X, XRechnung, Peppol, KSeF) and EDI (EDIFACT, X12) in DuckDB SQL, one typed model — part of the erpl family.
+  language: C++
+  build: cmake
+  excluded_platforms: "windows_amd64_rtools;windows_amd64_mingw;wasm_mvp;wasm_eh;wasm_threads;osx_amd64;"
+  license: BSL 1.1
+  requires_toolchains: "cmake, openssl, rust"
+  maintainers:
+    - jrosskopf
+repo:
+  github: DataZooDE/erpl-edi
+  ref: 76c4eef4ea971d7b6bdd60e7fc69d2f388d94502
+docs:
+  hello_world: |
+    SELECT filename, format, status, number, issue_date, seller.name, totals.payable
+    FROM read_invoice('inbox/**', ignore_errors := true);
+  extended_description: |
+    erpl_edi reads business documents into tables and writes them from tables. ZUGFeRD/Factur-X PDFs
+    (the embedded XML is found and read, ZUGFeRD 1.0 included), XRechnung CII and UBL, Peppol BIS
+    Billing 3, Polish KSeF FA(3), EDIFACT INVOIC and X12 810 come back as the same typed invoice row:
+    number, dates, parties, VAT breakdown, totals and lines, with a status and an error column per file.
+    Orders, order responses, despatch advices, receiving advices and delivery schedules are read from
+    UBL, EDIFACT and X12 (preview). validate_document checks XSDs and EDI envelopes.
+    COPY ... (FORMAT xrechnung | peppol | ubl | cii | zugferd | ksef | edifact | x12) writes documents
+    from SQL rows, with totals computed and every file checked first; xades_sign and xades_verify handle
+    the KSeF login signature. With erpl_idoc, invoices become SAP INVOIC02 IDocs.
+    Hostile input is bounded (no DTDs; size, decompression, node and depth limits).
+    Docs: https://github.com/DataZooDE/erpl-edi
