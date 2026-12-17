@@ -1,6 +1,6 @@
 extension:
   name: erpl_idoc
-  version: 2026.12.10
+  version: 2026.12.15
   description: Read & write SAP IDoc files (flat + IDoc-XML) as SQL in DuckDB — a community extension in the erpl family.
   language: C++
   build: cmake
@@ -11,5 +11,5 @@ extension:
     - jrosskopf
 repo:
   github: DataZooDE/erpl-idoc
-  ref: 7b577923e8361f3d503f6d824adce8fa597121fd
-  variegata: 7b577923e8361f3d503f6d824adce8fa597121fd
+  ref: 5c4a1531661fecb469852046f04f64802fc65a73
+  variegata: 5c4a1531661fecb469852046f04f64802fc65a73
