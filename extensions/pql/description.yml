@@ -1,7 +1,7 @@
 extension:
   name: pql
-  description: Predictive queries as SQL. TRAIN a model on the tables you already have, PREDICT with it, BACKTEST it, and OPTIMIZE a plan under limits, from its predictions or from the table's own columns.
-  version: 0.4.0
+  description: Predictive queries as SQL. TRAIN a model on the tables you already have, PREDICT with it, BACKTEST it, OPTIMIZE a plan under limits, and SAMPLE choices that depend on each other.
+  version: 0.5.0
   language: C++
   build: cmake
   license: MIT
@@ -10,8 +10,8 @@ extension:
 
 repo:
   github: Guepard-Corp/duckdb-pql
-  variegata: 6965cc588f8b058164cc51e004307604fbc15928
-  ref: b1775696b04e9082592259f9e508b9a728ab289f
+  variegata: 797d2deb7ce71c303549e8bdb31b5e3913c9cf06
+  ref: acbb83b1fccbafa505661293d66ae1202c2f7827
 
 docs:
   hello_world: |
@@ -65,6 +65,12 @@ docs:
       [ CHOOSE <column> IN (<value>, ...) | ASSIGN <column> OVER <table>.<key> [ ... ] ]
       MAXIMIZE | MINIMIZE <total> [ SUBJECT TO <limit> [ AND ... ] ]
       [ USING MODEL <name> ];                          -- only to plan with prediction or CHOOSE
+
+    SAMPLE <table> MATCH <column> WITH <column>          -- pick the pairs that go best together; needs no model
+      MAXIMIZE SUM(<weight>)
+      [ TOGETHER <table> (<group>, <column>, <column>) SCORE <column> ]
+      [ APART <table> (<point>, <column>, <column>) SCORE <column> ]
+      [ OPTIONS (chains = <n>, sweeps = <n>, seed = <n>, trace = 0 | 1) ];
     ```
 
     Every statement is also a table function, `pql_exec('<statement>')`, so a
@@ -196,6 +202,38 @@ docs:
     algorithm): the bound equals the objective. Routes, hours and windows are
     searched.
 
+    ### Choosing a learner
+
+    `TRAIN` fits a small network by default. `OPTIONS (arch = 'gbt')` fits
+    gradient-boosted trees on the same features, which usually win on skewed
+    amounts and counts that are mostly zero. `arch = 'auto'` fits both and lets
+    the validation rows pick the mixture, and `arch = 'sage'` is a graph network
+    over the related tables.
+
+    ### Choices that depend on each other: SAMPLE
+
+    `OPTIMIZE` scores each row by itself. `SAMPLE` is for problems where one
+    choice changes what another is worth: matching records, pairing things up,
+    putting pieces together. You give it a table of candidate pairs with a
+    weight each, and optionally sets of pairs that score together (`TOGETHER`)
+    and places where two unrelated pairs must not meet (`APART`). It returns the
+    pairs that go best together, found by a Gibbs sampler.
+
+    ```sql
+    CREATE TABLE pairs(scrap INT, other INT, weight DOUBLE);
+    INSERT INTO pairs VALUES (1, 2, 1.5), (3, 4, 1.0), (1, 3, 2.0), (2, 4, 1.0);
+
+    SAMPLE pairs MATCH scrap WITH other MAXIMIZE SUM(weight);
+    ```
+    ```text
+    scrap other weight objective
+    1     3     2.0    3.0
+    2     4     1.0    3.0
+    ```
+
+    It is a search, not a proof: the result is a good set of pairs, with no
+    bound on how far it is from the best.
+
     ### It is still SQL
 
     ```sql
@@ -232,5 +270,5 @@ docs:
     - [Reference](https://github.com/Guepard-Corp/duckdb-pql/blob/main/docs/reference.md):
       full syntax, options, result columns, and the current limitations.
     - [How it works](https://github.com/Guepard-Corp/duckdb-pql/blob/main/docs/how-it-works.md):
-      features, leakage, the two model architectures, and the OPTIMIZE solvers.
+      features, leakage, the learners, the OPTIMIZE solvers and the SAMPLE sampler.
     - Issues and questions: https://github.com/Guepard-Corp/duckdb-pql/issues
