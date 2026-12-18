@@ -1,7 +1,7 @@
 extension:
   name: duck_pinyin
   description: Chinese pinyin conversion, polyphonic phrase disambiguation, and ordered pinyin matching
-  version: "0.1.2"
+  version: "0.1.3"
   language: Rust
   build: cargo
   license: MIT AND CC-BY-SA-4.0
@@ -13,30 +13,38 @@ extension:
 
 repo:
   github: aiyou178/duck_pinyin
-  ref: 8566c37a57d30c21841e296368a7f532780a9e65
+  ref: d3bc0926b14334d8495831a7413b19d16fe3049c
 
 docs:
   hello_world: |
     LOAD duck_pinyin;
     SELECT pinyin_char_romanize('我ABC们123');
     SELECT pinyin_word_romanize('重庆银行');
+    SELECT pinyin_word_romanize_english('上海 Café 的 running databases 指南');
+    SELECT pinyin_initials('中国银行北京分行');
+    SELECT pinyin_word_romanize_filtered('中国银行的信用卡业务');
     SELECT pinyin_matches('wu han huang he lou', 'whh');
     SELECT pinyin_matches(pinyin_word_romanize('退款规则'), 'tuikuanguize', 'full');
   extended_description: |
     Chinese pinyin conversion and ordered phrase matching, ported from
-    pg_pinyin with pinned embedded dictionaries. Includes character conversion,
-    longest-phrase polyphonic disambiguation, batch documents, pre-tokenized
-    input, and explicit per-call dictionary overrides.
+    pg_pinyin with pinned embedded dictionaries compiled into a zero-copy
+    frozen bundle at build time. Includes character conversion, longest-phrase
+    polyphonic disambiguation, batch documents, pre-tokenized input, explicit
+    per-call dictionary overrides, English diacritic/fullwidth normalization
+    with Snowball Porter2 stemming, positional initials, and conservative
+    particle-filtered romanization across 20 scalar functions (39 overloads).
 
     Query modes include full syllables, initials, autocomplete, automatic, and
     legacy compatibility parsing. Full mode tries shorter syllables if the
     longest match leaves an unparseable suffix, so `tuikuanguize` can match
-    `退款规则`. Ordered matching supports a total skipped-token budget. The
-    core extension is independent of PostgreSQL and FTS.
+    `退款规则`. Positional initials phrase helpers generate DuckDB RE2 patterns
+    for contiguous initial queries. Ordered matching supports a total
+    skipped-token budget. The core extension is independent of PostgreSQL and
+    FTS.
 
     An optional official FTS/BM25 SQL example is provided separately. Its current
-    dynamic-term macro has a documented correlated-query scaling limitation;
-    consult the repository benchmarks before using that example on large tables.
+    dynamic-term macro has a documented correlated-query scaling limitation.
+    Consult the repository benchmarks before using that example on large tables.
 
     Extension code is MIT licensed. Embedded phrase dictionary data includes
     CC-BY-SA-4.0 material. Source attribution, pinned data manifests, and complete
