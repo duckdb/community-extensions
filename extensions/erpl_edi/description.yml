@@ -1,6 +1,6 @@
 extension:
   name: erpl_edi
-  version: 2026.12.18
+  version: 2026.12.19
   description: Read and write e-invoices (ZUGFeRD/Factur-X, XRechnung, Peppol, KSeF) and EDI (EDIFACT, X12) in DuckDB SQL, one typed model — part of the erpl family.
   language: C++
   build: cmake
@@ -11,7 +11,7 @@ extension:
     - jrosskopf
 repo:
   github: DataZooDE/erpl-edi
-  ref: 66581298300eece975ae24b42313b21092213441
+  ref: 8e9e196bb7d84c7cd4713d362266d3f93c4e302a
 docs:
   hello_world: |
     SELECT filename, format, status, number, issue_date, seller.name, totals.payable
@@ -26,7 +26,7 @@ docs:
     COPY ... (FORMAT xrechnung | peppol | ubl | cii | zugferd | ksef | edifact | x12) writes documents
     from SQL rows, with totals computed and every file checked first; xades_sign and xades_verify handle
     the KSeF login signature. With erpl_idoc, invoices become SAP INVOIC02 IDocs and INVOIC02
-    IDocs become invoices. Plain or scanned PDFs can be read with an LLM (Gemini or OpenAI, preview,
+    IDocs become invoices. Plain or scanned PDFs can be read with an LLM (Gemini or OpenAI,
     only with a secret and llm := 'fallback').
     Hostile input is bounded (no DTDs; size, decompression, node and depth limits).
     Docs: https://github.com/DataZooDE/erpl-edi
