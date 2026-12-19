@@ -60,8 +60,9 @@ docs:
     login, and the app's refresh token never leaves it.
 
     **Audited and open.** Every login, lookup, write and grant is an audit event in DuckDB's log, exportable
-    over OpenTelemetry. Nothing secret is written to disk or logged. The service behind it speaks an open
-    protocol, duckdb-secrets/1 - a short spec any service can implement; tresor-server is the production one
-    (one container on Azure, Kubernetes, AWS or GCP).
+    over OpenTelemetry. On a duckdb-acl server, each call to the service carries the statement's trace and
+    correlation id, so the service's audit can be matched to the statement. Nothing secret is written to disk
+    or logged. The service behind it speaks an open protocol, duckdb-secrets/1 - a short spec any service can
+    implement; tresor-server is the production one (one container on Azure, Kubernetes, AWS or GCP).
 
     Issues and feature requests: https://github.com/hugr-lab/tresor
