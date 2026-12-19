@@ -1,7 +1,7 @@
 extension:
   name: tencentcloud
-  description: Tencent Cloud authentication for DuckDB access to Cloud Object Storage (COS).
-  version: 0.1.1
+  description: Browse Tencent Cloud Object Storage (COS), query TCLake metadata, and authenticate COS reads and writes.
+  version: 0.2.0
   language: C++
   build: cmake
   license: MIT
@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: YimingQiao/duckdb-tencentcloud
-  ref: 2aebbbe0c35742de50884e1ec6a0f2017ba5bd6b
+  ref: 127bda7ea32819d6df2e4e94b9a8097db18e1ead
   variegata: 3228dc036ba9ea8345ad7888579dc42bc161f154
 
 docs:
@@ -30,3 +30,9 @@ docs:
 
     -- s3:// works on DuckDB 1.5 and 2.0; DuckDB 2.0 also supports cos://.
     SELECT count(*) FROM 's3://<bucket-name-appid>/events/*.parquet';
+
+    -- Native DuckDB 2.0 with Tencent Cloud credentials configured.
+    FROM tencentcloud_identity();
+    FROM cos_buckets(region := 'ap-shanghai');
+    FROM cos_ls('cos://<bucket-name-appid>/events/');
+    FROM tclake_catalogs('ap-shanghai');
