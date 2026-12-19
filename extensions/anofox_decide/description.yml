@@ -1,7 +1,7 @@
 extension:
   name: anofox_decide
   description: Natural-language decisions on your data inside DuckDB — yes/no probabilities, one-of-N choices and ordinal scores with the answer sets written in the query, from hosted (TypeSafe Jev, Liquid AI D1, Cloudflare Clef, OpenAI Decisions, Gemini Decisions), local-server and in-process decision models (built-in ggml engine), plus calibration metrics
-  version: '2026.12.20'
+  version: '2026.12.21'
   language: C++
   build: cmake
   license: MIT
@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: DataZooDE/anofox-decide
-  ref: fa45664fa52746577a45f17f87bd96778c9a3b8f
+  ref: 7df961e5fabdfd936beb59de694a6f0e8646febe
   variegata: cc4c03e4f9882bc09a1ef8083e2b7a9c318b498a
 
 docs:
@@ -109,7 +109,7 @@ docs:
     ### Surface
     - `decide_probability` / `decide_decision` / `decide_choice` / `decide_choice_distribution` / `decide_score` — evaluate one question
     - `decide_many` / `decide_table` / `decide_answers` — several questions about one text, as JSON, rows, or a list to `unnest`
-    - `decide_query` / `decide_sql` / `decide_sql_template` & DuckDB 2.0 `SET current_dialect = 'decide'` (`DECIDE '...'` / `DECIDE SQL '...'`) — decomposed decision-model SQL generation with live catalog introspection
+    - `decide_query` / `decide_sql` / `decide_sql_template` & DuckDB 2.0 `SET current_dialect = 'decide'` (`DECIDE '...'` / `DECIDE SQL '...'` with `CHOOSE (...)` multi-template routing and `PARTS (...) [COMBINE (...)]` FK-bridged composition) — decomposed decision-model SQL generation with live catalog introspection
     - `decide_accuracy` / `decide_brier_score` / `decide_ece` / `decide_fit_calibration` — quality metrics and calibration (aggregates)
     - `decide_register_model` / `decide_unregister_model` / `decide_models` / `decide_services` / `decide_doctor` — models, keys and diagnostics
     - `decide_download` / `decide_token_count` — fetch a local model, count tokens for its window
