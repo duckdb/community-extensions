@@ -8,20 +8,20 @@ extension:
   requires_toolchains: rust
   maintainers:
     - alitrack
-  excluded_platforms: "linux_arm64;wasm_eh;wasm_mvp;wasm_threads;windows_amd64_mingw;windows_amd64_rtools"
+  excluded_platforms: "linux_arm64;wasm_mvp;wasm_threads;windows_amd64_mingw;windows_amd64_rtools"
 
 repo:
   github: alitrack/duckdb-ml
-  ref: d3450634bae50201fef0b9a3b4bf24384b90707a
+  ref: c0d126ea1e15b6c7a044cfcd2c7e57ec6b58aebe
 
 docs:
   hello_world: |
     -- Train linear regression
     SELECT * FROM ml_train('my_model', 'linear_regression',
-      '[[1.0],[2.0],[3.0]]', '[[10.0],[20.0],[30.0]]', '{}');
+      '[10.0,20.0,30.0]', '[[1.0],[2.0],[3.0]]', '{}');
 
     -- Predict
-    SELECT ml_predict('my_model', '[2.5]');
+    SELECT * FROM ml_predict('my_model', '[2.5]');
 
   extended_description: |
     ## ML — Machine Learning for DuckDB
