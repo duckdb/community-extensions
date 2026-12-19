@@ -1,7 +1,7 @@
 extension:
   name: tensorust
-  description: Private credit marks, lender disagreement, Q3 2026 BDC markdowns and banned-vendor exposure from the Tensorust Data API as typed SQL tables, plus a catalog of 145 entity-level datasets with free samples
-  version: 0.1.0
+  description: Private credit marks, lender disagreement, Q3 2026 BDC markdowns, banned-vendor exposure, public LinkedIn jobs and Instagram post metrics as typed SQL tables, plus a catalog of 145 entity-level datasets with free samples
+  version: 0.2.0
   language: Rust
   build: cargo
   license: MIT
@@ -13,7 +13,7 @@ extension:
 
 repo:
   github: Mattbusel/duckdb-tensorust
-  ref: a93139d01e852b5dce1d466fb3fc77fff79980f1
+  ref: affd070e72eb84f04f5f5468fcf7cd6e7fc6e672
 
 docs:
   hello_world: |
@@ -68,3 +68,21 @@ docs:
     `SET tensorust_api_key = 'tdk_...'` or the `TENSORUST_API_KEY` environment variable;
     it is sent as an `Authorization: Bearer` header, never in a URL. Each credit and
     exposure row has an `access` column (`preview` or `full`).
+
+    Version 0.2.0 adds two free public lookups. Running a query sends its input to
+    tools.tensorust.com. No account or API key is required. Results depend on
+    public visibility. Hidden engagement counts are NULL.
+
+    ```sql
+    SELECT title, company, posted_date, salary_text, url
+    FROM tensorust_linkedin_jobs('Rust developer', 'Berlin');
+
+    SELECT post_date, likes, comments, post_url
+    FROM tensorust_instagram_posts('instagram');
+    ```
+
+    The first function returns up to ten public listings for one keyword and
+    location. The second returns up to twelve posts for one public profile or
+    post. Both support an optional `comparison := true` argument to include a
+    browser link containing the search terms for separate paid comparisons.
+    Neither SQL function uses payment credentials or starts a purchase.
