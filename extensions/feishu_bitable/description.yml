@@ -1,0 +1,32 @@
+extension:
+  name: feishu_bitable
+  description: Query and append to Feishu/Lark Bitable (multi-dimensional tables) directly from DuckDB SQL
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads"
+  requires_toolchains: "openssl"
+  maintainers:
+    - tshelianthus
+
+repo:
+  github: tshelianthus/duckdb-feishu-bitable
+  ref: 82dc8a8081fd19e457b3c6d9462a6f8a45f251b2
+
+docs:
+  hello_world: |
+    CREATE SECRET feishu (
+        TYPE feishu,
+        APP_ID '<your_app_id>',
+        APP_SECRET '<your_app_secret>'
+    );
+    SELECT * FROM read_feishu_bitable('https://example.feishu.cn/base/<app_token>');
+  extended_description: |
+    Query Feishu / Lark Bitable tables directly from DuckDB SQL using
+    read_feishu_bitable(), read_bitable(), feishu_bitable_scan(), or
+    FROM 'https://...' replacement scans, and append rows explicitly with
+    COPY ... (FORMAT feishu_bitable). Supports APP_ID/APP_SECRET and
+    USER_ACCESS_TOKEN secrets, projection pushdown, lazy pagination, flat
+    scalar predicate/ORDER BY pushdown via records/search, and typed or JSON
+    schema modes.
