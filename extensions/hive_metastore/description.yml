@@ -1,7 +1,7 @@
 extension:
   name: hive_metastore
   description: Attach Apache Hive Metastore as a native DuckDB catalog and read/write the data inside with ease!
-  version: 0.3.0
+  version: 0.4.0
   language: C++
   build: cmake
   license: MIT
@@ -14,8 +14,7 @@ extension:
 
 repo:
   github: ilum-cloud/duckdb-hive-metastore
-  next: 358bab899039c5934507aee66c67df3d37671ce0
-  ref: da8bde865ad3f09b9111b033bfd4382a19ce27cb
+  ref: 4276601dc2d3b6eeca8ae6fde6ff8bfa8d7fa040
   variegata: ea8f94eccbe906690203842ed49abc242ea2354d
   andium: 60f4912c75f86a89f98e28925bad7159415641cb
 
@@ -50,9 +49,11 @@ docs:
     | Iceberg      | yes¹     | no                    | no   | no                   |
     | Avro         | yes      | no (read-only)        | no   | metastore entry only |
     | ORC          | partial² | no                    | no   | partial²             |
+    | Hudi         | yes³     | no                    | no   | no                   |
 
     ¹ Iceberg tables created by Spark may require `unsafe_enable_version_guessing = true`.
     ² ORC support depends on DuckDB's underlying ORC scanner.
+    ³ Through the `hudi` community extension, 0.5.0 or later, on DuckDB 2.0.
 
     UPDATE, DELETE, and `COPY TO` against HMS tables are not supported - this matches Hive's append-only semantics.
 
@@ -101,7 +102,7 @@ docs:
     Format and location are passed via standard SQL `WITH (...)` tags.
     If neither `LOCATION` nor `WAREHOUSE_LOCATION` is available, `CREATE TABLE` fails with a clear error.
 
-    ## Reading Delta, Iceberg, and Avro
+    ## Reading Delta, Iceberg, Avro, and Hudi
 
     The extension delegates data reads to DuckDB's format scanners.
     Install and load the relevant extension before querying:
@@ -110,6 +111,7 @@ docs:
     INSTALL delta;    LOAD delta;
     INSTALL iceberg;  LOAD iceberg;
     INSTALL avro;     LOAD avro;
+    INSTALL hudi FROM community; LOAD hudi;
     ```
 
     Object-storage credentials use the standard DuckDB `CREATE SECRET` flow:
