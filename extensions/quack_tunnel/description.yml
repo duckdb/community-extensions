@@ -17,9 +17,9 @@ extension:
 
 repo:
   github: DataZooDE/quack-tunnel
-  ref: b85b07e0ceab3d41378378ed5019f28331c64d55
+  ref: 4d77f116ac0b9834d9f60174a1cc7c5952921fc4
   # ref builds against DuckDB 2.0, variegata against v1.5.6; one commit serves both.
-  variegata: b85b07e0ceab3d41378378ed5019f28331c64d55
+  variegata: 4d77f116ac0b9834d9f60174a1cc7c5952921fc4
 
 docs:
   hello_world: |
