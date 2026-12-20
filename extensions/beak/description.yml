@@ -1,6 +1,6 @@
 extension:
   name: beak
-  description: Compile natural-language reports into DuckDB SQL using bounded provider decisions over the active schema
+  description: Ask questions about your DuckDB tables and inspect the SQL Beak builds with Jev
   version: "0.1.0"
   language: C++
   build: cmake
@@ -10,21 +10,22 @@ extension:
     - arslnb
 repo:
   github: "arslnb/beak-duckdb"
-  ref: "6ab3ba540243d47d83ea0e6d21e81f4abd0b0c6b"
+  ref: "399bc7294b00636bf55425fda1a64ce4ddcb4ec8"
 docs:
   hello_world: |
     CREATE TEMP TABLE observations(site VARCHAR, reading DOUBLE);
     INSERT INTO observations VALUES ('A', 2), ('B', 5);
     SELECT beak_schema();
   extended_description: |
-    Inspect the current catalog with beak_schema() without a provider call.
-    For paid inference, supply TYPESAFE_API_KEY for Jev or OPENAI_API_KEY for OpenAI
-    in the process environment. Use beak_plan('Average reading per site') for a
-    JSON plan, beak_sql for accepted SQL or FROM beak_ask('Average reading per site')
-    to run a report. Each call can make several HTTPS requests, including at bind
-    time for beak_ask. The beak_provider setting accepts jev, openai and auto.
-    Auto can use OpenAI on a Jev refusal or error. Clarifications wait for a reply.
-    Providers receive the question, date, schema metadata, relationships, choices
-    and candidate SQL including filter literals. Beak sends no result rows.
-    Only use schemas and prompts suitable for sharing. Review inferred joins.
-    See https://github.com/arslnb/beak-duckdb/blob/6ab3ba540243d47d83ea0e6d21e81f4abd0b0c6b/NATIVE.md for scope and limits.
+    Inspect the active schema offline with beak_schema(). No API key is needed.
+    To ask a question, set TYPESAFE_API_KEY before starting DuckDB. Jev chooses
+    from the available fields and operations. Beak builds a SELECT locally.
+    Use SELECT beak_plan('Average reading per site') to inspect the plan,
+    beak_sql to get the SQL or FROM beak_ask('Average reading per site') to run it.
+    If Beak needs clarification, pass a JSON object of choices as the second argument.
+    Each call plans again and can make several paid requests to Jev. For beak_ask
+    this can happen at bind time, even during PREPARE or EXPLAIN.
+    Jev can receive your question, the date, schema metadata, relationships,
+    choices and candidate SQL including filter literals. Beak sends no data rows.
+    Review inferred joins and share only questions and schemas suitable for Jev.
+    See https://github.com/arslnb/beak-duckdb/blob/399bc7294b00636bf55425fda1a64ce4ddcb4ec8/NATIVE.md for scope and limits.
