@@ -11,7 +11,7 @@ extension:
 
 repo:
   github: dentiny/duckdb_queryflow
-  ref: d8b1a7caf18ba13b8516f7d07633504c75b535e1
+  ref: cad761db5ec50481bbc6fc6e442e91a699cd8770
 
 docs:
   hello_world: |
