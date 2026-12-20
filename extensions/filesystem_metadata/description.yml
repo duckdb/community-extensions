@@ -1,0 +1,60 @@
+extension:
+  name: filesystem_metadata
+  description: Recursive directory metadata cache, file size percentiles, and embedded Web UI for local filesystems and S3-compatible object storage
+  version: 0.1.0
+  language: Rust & C++
+  build: cmake
+  license: MIT
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64;windows_amd64_mingw;windows_amd64_rtools;windows_arm64;windows_arm64_mingw"
+  requires_toolchains: rust
+  maintainers:
+    - dentiny
+
+repo:
+  github: dentiny/duckdb_filesystem_metadata
+  ref: ef2d0792f0da5300d43e03965b14c00fae959001
+
+docs:
+  hello_world: |
+    INSTALL duck_schema FROM community;
+    LOAD duck_schema;
+    INSTALL filesystem_metadata FROM community;
+    LOAD filesystem_metadata;
+
+    -- Scan a directory tree into the persistent _fs_metadata.dir_metadata cache
+    SELECT * FROM fs_populate_cache('/path/to/data');
+
+    -- Query cached recursive directory stats (total bytes, file count, p50..p100 size percentiles)
+    SELECT * FROM fs_stat('/path/to/data/subdir');
+
+    -- List a directory enriched with cached stats for each child subdirectory
+    SELECT name, kind, is_cached, size_bytes, file_count
+    FROM fs_list('/path/to/data')
+    ORDER BY size_bytes DESC NULLS LAST;
+
+    -- Incrementally refresh a single subtree and recompute all ancestor stats up to the root
+    SELECT * FROM fs_populate_cache('/path/to/data', target_dir := '/path/to/data/subdir');
+
+    -- Launch the embedded Web UI to browse cached directories and inspect size percentiles
+    SELECT * FROM fs_ui_start();
+
+  extended_description: |
+    `filesystem_metadata` scans local POSIX filesystems and S3-compatible object storage
+    (via Apache OpenDAL and `dir-metadata` in Rust) and persists recursive directory statistics
+    and mergeable KLL file-size sketches in DuckDB (`_fs_metadata.dir_metadata`, managed via
+    `duck_schema` on extension load).
+
+    Key features:
+    - **Fast recursive directory analytics**: `fs_populate_cache` concurrently scans directory trees
+      and stores recursive byte totals, file counts, modification timestamps, and KLL sketches for
+      `p50`, `p75`, `p90`, `p99`, and `p100` file-size percentiles.
+    - **Incremental subtree refresh**: passing `target_dir` re-scans only the modified subtree and
+      merges cached sibling KLL sketches bottom-up to recompute every ancestor up to `root_path`.
+    - **Point lookups & enriched listings**: `fs_stat` returns live metadata for files and cached
+      recursive stats for directories; `fs_list` lists immediate children joined with cached
+      subdirectory stats via chunked ART primary-key lookups.
+    - **S3 via DuckDB Secrets**: `s3://` URIs automatically resolve credentials, region, endpoint,
+      SSL, and URL style from standard DuckDB `CREATE SECRET (... TYPE s3)` entries.
+    - **Embedded Web UI**: `fs_ui_start()`, `fs_ui_status()`, and `fs_ui_stop()` serve an
+      in-process browser UI for exploring cached roots, triggering scans/subtree refreshes, and
+      inspecting directory attributes.
