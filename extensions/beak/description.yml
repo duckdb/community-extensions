@@ -1,0 +1,30 @@
+extension:
+  name: beak
+  description: Compile natural-language reports into DuckDB SQL using bounded provider decisions over the active schema
+  version: "0.1.0"
+  language: C++
+  build: cmake
+  license: MIT
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_mingw"
+  maintainers:
+    - arslnb
+repo:
+  github: "arslnb/beak-duckdb"
+  ref: "6ab3ba540243d47d83ea0e6d21e81f4abd0b0c6b"
+docs:
+  hello_world: |
+    CREATE TEMP TABLE observations(site VARCHAR, reading DOUBLE);
+    INSERT INTO observations VALUES ('A', 2), ('B', 5);
+    SELECT beak_schema();
+  extended_description: |
+    Inspect the current catalog with beak_schema() without a provider call.
+    For paid inference, supply TYPESAFE_API_KEY for Jev or OPENAI_API_KEY for OpenAI
+    in the process environment. Use beak_plan('Average reading per site') for a
+    JSON plan, beak_sql for accepted SQL or FROM beak_ask('Average reading per site')
+    to run a report. Each call can make several HTTPS requests, including at bind
+    time for beak_ask. The beak_provider setting accepts jev, openai and auto.
+    Auto can use OpenAI on a Jev refusal or error. Clarifications wait for a reply.
+    Providers receive the question, date, schema metadata, relationships, choices
+    and candidate SQL including filter literals. Beak sends no result rows.
+    Only use schemas and prompts suitable for sharing. Review inferred joins.
+    See https://github.com/arslnb/beak-duckdb/blob/6ab3ba540243d47d83ea0e6d21e81f4abd0b0c6b/NATIVE.md for scope and limits.
