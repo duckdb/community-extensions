@@ -1,0 +1,45 @@
+extension:
+  name: duckdb_query_flow
+  description: Watch queries while they run, with the rows on every plan edge, the execution stage, per-thread CPU, a live progress line, an HTML replay and a live web dashboard
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64;windows_amd64_mingw"
+  maintainers:
+    - dentiny
+
+repo:
+  github: dentiny/duckdb_queryflow
+  ref: d8b1a7caf18ba13b8516f7d07633504c75b535e1
+
+docs:
+  hello_world: |
+    SET query_flow_mode = 'tap';
+    SELECT range % 10 AS g, count(*) FROM range(100_000_000) GROUP BY g;
+
+    -- every observed query, and what it was doing every 100 ms
+    SELECT query_id, status, duration_ms FROM query_flow_history();
+    SELECT query_id, frame_index, elapsed_ms, stage, running_thread_count FROM query_flow_frames() ORDER BY ALL;
+
+    -- a page replaying the queries, to open in a browser
+    CALL query_flow_export_html('flow.html');
+
+    -- or follow queries live in the browser at http://127.0.0.1:4214/
+    CALL start_query_flow_ui();
+  extended_description: |
+    `EXPLAIN ANALYZE` reports totals once a query is over. This extension samples a query while it runs, so you can see
+    what it is doing at every moment, without patching DuckDB:
+    - In `tap` mode, pass-through operators count the rows (and optionally bytes) flowing along every edge of the plan
+    - Every frame names the stage the query is in, such as `Join #8 [Build]` or `Aggregate #2 [Ingest]`, with its file
+      read and spill rates
+    - Per-thread CPU time, buffer pool memory and DuckDB's progress, sampled every `query_flow_sample_ms` (100 ms by default)
+    - A one-line dashboard replacing the CLI progress bar: progress, stage, a CPU waveform, rows/s, I/O and memory
+    - SQL table functions over a bounded history of queries: `query_flow_history`, `query_flow_frames`,
+      `query_flow_active`, `query_flow_plan`, `query_flow_plan_edges`, `query_flow_edge_frames` and more
+    - Export to JSON Lines or to a self-contained HTML page replaying the query, also available as the `flow_html`
+      profiling format
+    - A live web dashboard served over HTTP and server-sent events, drawing the plan with its throughput as the query runs
+
+    Per-thread CPU time is read on Linux and macOS. See the [README](https://github.com/dentiny/duckdb_queryflow) for
+    screenshots and a step-by-step walkthrough.
