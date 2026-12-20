@@ -1,0 +1,34 @@
+extension:
+  name: quack_tunnel
+  description: (Formerly erpl_tunnel.) Reach any TCP service from DuckDB through an SSH bastion, Tailscale or NetBird — and publish local ports back onto those networks.
+  version: 2026.12.20
+  language: C++
+  build: cmake
+  license: BSL 1.1
+  excluded_platforms: "windows_amd64_rtools;windows_amd64_mingw;wasm_mvp;wasm_eh;wasm_threads;"
+  requires_toolchains: "go"
+  # vcpkg.json pins builtin-baseline 84bab45d to hold openssl at 3.5.0: the newer
+  # 3.6.0 requires Linux kernel headers the arm64 build container does not carry.
+  # Without this the non-v1.5.5 builds would use the older default pin, which
+  # predates that baseline.
+  vcpkg_commit: 84bab45d415d22042bd0b9081aea57f362da3f35
+  maintainers:
+    - jrosskopf
+
+repo:
+  github: DataZooDE/quack-tunnel
+  ref: b85b07e0ceab3d41378378ed5019f28331c64d55
+  # ref builds against DuckDB 2.0, variegata against v1.5.6; one commit serves both.
+  variegata: b85b07e0ceab3d41378378ed5019f28331c64d55
+
+docs:
+  hello_world: |
+    -- List active SSH, Tailscale, or NetBird tunnels managed by quack_tunnel:
+    SELECT * FROM tunnels();
+  extended_description: |
+    **quack_tunnel** (formerly `erpl_tunnel`) lets a DuckDB instance reach a remote TCP endpoint —
+    such as the DuckDB Quack protocol, SAP RFC, PostgreSQL, or HTTP — across NAT and firewalls
+    with one pasted credential and nothing external to install. It supports SSH bastions (with
+    `host_key_fingerprint` pinning), Tailscale (`tsnet`, default tag `tag:quack-tunnel`), and
+    NetBird (`client/embed`), and can both import remote ports locally and export local ports back
+    onto those networks.
