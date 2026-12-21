@@ -1,0 +1,67 @@
+extension:
+  name: quack_mesh
+  description: Multi-hop peer-to-peer DuckDB meshes over Quack in plain SQL — federated joins with semi-join pushdown, Tailscale/Kubernetes flat-DNS, quack_tunnel integration, local mDNS/DNS-SD discovery, live anofox-visualization topology console, Ed25519 envelopes, and quack-oauth delegation.
+  version: 2026.12.20
+  language: C++
+  build: cmake
+  license: BSL 1.1
+  excluded_platforms: "windows_amd64;windows_amd64_rtools;windows_amd64_mingw;wasm_mvp;wasm_eh;wasm_threads;"
+  # Hold OpenSSL at 3.5.0 (same vcpkg baseline tested in CI); 3.6.0 requires Linux
+  # kernel headers not present in the linux_arm64 build container.
+  vcpkg_commit: 84bab45d415d22042bd0b9081aea57f362da3f35
+  maintainers:
+    - jrosskopf
+
+repo:
+  github: DataZooDE/quack-mesh
+  ref: c074ce2d75c2c0bd7d30b8ee8cfbab980c1a2f36
+
+docs:
+  hello_world: |
+    -- Bootstrap a local mesh node (client-only here; pass listen := 'quack:0.0.0.0:9494' to serve):
+    CALL mesh_up(node_id := 'demo', listen := '', advertise := '');
+
+    -- Inspect node identity, routing table, and health checks:
+    SELECT node_id, state, fingerprint FROM mesh_status();
+    SELECT dest, path, hops, reachable FROM mesh_routes();
+    SELECT check_name, status, detail FROM mesh_doctor();
+
+    -- Tear down cleanly:
+    CALL mesh_down();
+
+  extended_description: |
+    **quack_mesh** turns DuckDB instances speaking the [Quack](https://github.com/duckdb/duckdb-quack)
+    protocol into a routed, self-discovering peer-to-peer mesh with federated query optimization and
+    zero external daemons. All control-plane state lives in SQL (`_quack_mesh.*` tables + DuckDB's
+    `SecretManager`).
+
+    ### Four Discovery & Topology Modes
+    - **Flat DNS (`dns_domain`):** Zero-invite, zero-gossip (`0 B/s` idle) discovery for Tailscale
+      MagicDNS (`tail12345.ts.net`) and Kubernetes CoreDNS (`svc.cluster.local`), with lazy
+      pre-bind auto-attach (`"plant-17".mes.orders`) and proactive `CALL mesh_discover()` over DNS `SRV`.
+    - **Tunnel Providers (`tunnel_secret` / `via_tunnel` via `quack_tunnel`):** Automatic `tunnel_export`
+      / `tunnel_import` across Tailscale (`tsnet`, filtered by `tag:quack-tunnel`), NetBird, and SSH
+      bastions with per-link transport encryption handling.
+    - **Local LAN (`mdns := true`):** Standard RFC 6762/6763 mDNS/DNS-SD (`_quack-mesh._tcp.local`,
+      interoperable with Apple Bonjour and Avahi) with `0 B/s` custom gossip and `TTL=0` goodbyes.
+    - **Multi-Hop Paired Relays (`mesh_invite` / `mesh_join`):** Tailscale-style signed invite
+      tokens, 5-second pull-based LSDB gossip, EWMA RTT/Mbps directed Dijkstra routing, pre-chunk
+      reroute-once failover (`QS1`), and fail-fast mid-stream abort (`QS2`).
+
+    ### Visualization, Federated Query Optimization & Security
+    - **Live Topology Console (`mesh_visualize()` / `mesh_reconcile()`):** Exports SQL graph views
+      (`mesh_topology_nodes()`, `mesh_topology_edges()`) into an interactive `anofox-visualization`
+      dashboard with a declarative topology reconciliation engine (`dry_run := true|false`).
+    - Collapses co-located filters, joins, and aggregates onto their owner node, pushes partial
+      aggregates below `UNION ALL`, and reduces cross-node join traffic with dynamic `IN (...)`
+      filters and 1%-FPR Bloom semi-joins (`mesh_trace()` shows hop-by-hop rows and bytes).
+    - Single-owner idempotent writes (deny-by-default `mesh_allow_writes = false`, `_quack_mesh.write_log`,
+      `MESH_MULTI_NODE_WRITE`).
+    - Layered defense in depth: Link TLS / WireGuard / SSH, canonical Ed25519 signed envelopes with
+      link-caller binding and dual-key `mesh_rotate_key()`, fail-closed trust modes (`tofu`, `dns_txt`,
+      `oauth`, explicit `network`), and end-to-end OIDC/JWT AuthN + SQL AuthZ delegated to
+      [`quack-oauth`](https://github.com/DataZooDE/quack-oauth).
+
+    See the [project repository](https://github.com/DataZooDE/quack-mesh) for step-by-step setup
+    guides, first-principles background essays, runnable multi-process examples, and the Claude Code
+    skills plugin.
