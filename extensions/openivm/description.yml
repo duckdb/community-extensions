@@ -1,7 +1,7 @@
 extension:
   name: openivm
   description: Incremental materialized views for DuckDB and DuckLake
-  version: 0.1.0
+  version: 0.2.0
   language: C++
   build: cmake
   use_merged_vcpkg_manifest: true
@@ -11,7 +11,7 @@ extension:
 
 repo:
   github: openivm/openivm
-  ref: 42f8eb08a1aa49b431af3055ab96e5418a153d97
+  ref: 85a7a3e6d5f4694aaf69091f67267e7478c59fe4
 
 docs:
   hello_world: |
