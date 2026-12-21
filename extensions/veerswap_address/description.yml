@@ -1,0 +1,14 @@
+docs:
+  extended_description: For more information regarding usage and multi-chain address safety, see the [VeerSwap Wrong-Network Guide](https://veerswap.com/guides/wrong-network).
+extension:
+  build: cmake
+  description: Multi-chain cryptocurrency address format and memo/tag validation functions in SQL.
+  language: C++
+  license: MIT
+  maintainers:
+  - naonao7k7k-cloud
+  name: veerswap_address
+  version: '0.1.0'
+repo:
+  github: naonao7k7k-cloud/duckdb-crypto-address
+  ref: b8715365e9922d8674cb6e7726ce915f4695fcb0
