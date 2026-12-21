@@ -1,7 +1,7 @@
 extension:
   name: llm_prices
   description: LLM API token costs in SQL, offline. llm_cost(model, input_tokens, output_tokens) over a dated, source-cited price table of 653 model and provider pairs from 13 providers
-  version: 0.2.0
+  version: 0.3.0
   language: Rust
   build: cargo
   license: MIT
@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: Mattbusel/duckdb-llm-prices
-  ref: 6cd91f5e8a593a9152337017a91faf7b4059003e
+  ref: ab07591000e4983e6b267ea78cfe38776918113e
 
 docs:
   hello_world: |
@@ -26,12 +26,16 @@ docs:
     WITH priced AS (
       SELECT customer_id,
              llm_cost(model, input_tokens, output_tokens, cached_tokens,
-                      provider := provider) AS usd
+                      provider := provider, strict_provider := true) AS usd
       FROM 'usage/*.parquet'
     )
     SELECT customer_id, count(*) AS requests, count(*) - count(usd) AS unpriced,
            CASE WHEN count(*) = count(usd) THEN sum(usd) END AS estimated_usd
     FROM priced GROUP BY customer_id ORDER BY unpriced DESC, estimated_usd DESC;
+
+    -- OpenAI cache writes and service-tier billing.
+    SELECT llm_cost('gpt-6.2-sol', 1000, 1000, cache_write_12h_tokens := 20000);
+    SELECT llm_cost('claude-opus-5-5', 1000, 1000, tier := 'fast', inference_geo := 'us');
 
     -- The price table, USD per 1M tokens
     SELECT provider, model, input, output, cache_read, checked
@@ -40,7 +44,7 @@ docs:
     ORDER BY output;
   extended_description: |
     Prices LLM API usage inside DuckDB. The extension bundles the
-    [llm-prices](https://crates.io/crates/llm-prices) 1.12.2 table. Each row identifies a model
+    [llm-prices](https://crates.io/crates/llm-prices) 1.13.1 table. Each row identifies a model
     and provider, links to a pricing source and records the check date. Exact regional
     Bedrock IDs resolve to the reseller rate. Set the provider explicitly for shared IDs. Prices are compiled in, so nothing is
     fetched at query time, no key is needed, and it works in DuckDB-Wasm.
@@ -50,16 +54,22 @@ docs:
     | `llm_cost(model, input_tokens, output_tokens, cached_tokens := 0)` | USD cost of one request as `DOUBLE`, `NULL` for a model the table does not price |
     | `llm_model_id(model, provider := '')` | the resolved model id, for joins with the provider |
     | `llm_prices()` | one row per provider and model: prices per 1M tokens, aliases, status, source URL and check date |
+    | `llm_rate_provider(model, provider := '')` | the resolved rate provider, including fallback |
+    | `llm_prices_hash()` | the exact SHA-256 identity of the price table |
     | `llm_prices_version()` | the date the bundled table was checked |
 
     `input_tokens` are uncached input tokens (for OpenAI usage, `prompt_tokens` minus
     `prompt_tokens_details.cached_tokens`) and `cached_tokens` are prompt-cache reads.
-    `llm_cost` also takes `cache_write_5m_tokens`, `cache_write_1h_tokens`, `batch := true`
-    for Batch API prices, and `provider := 'groq'` to pick one provider's row. Long-context
+    `llm_cost` takes cache-write token counts for 5-minute, 1-hour, 30-minute and 12-hour lifetimes,
+    `batch := true` for Batch API prices, `tier` for service tiers, and `inference_geo` for
+    residency prices. Pass `provider := 'groq'` to select a provider's row and
+    `strict_provider := true` to reject another provider's fallback list price. Long-context
     prices apply automatically above a model's threshold. Model ids match in any case and
     with provider prefixes (`anthropic/`, `openrouter/`), Bedrock and Vertex ids, dated
     snapshots and `-latest` aliases.
 
     It pairs with extensions that call models from SQL (`ai`, `open_prompt`, `llm`) and with
     usage exports from Langfuse, Helicone, gateways or OpenTelemetry `gen_ai` spans.
-    New llm-prices releases ship as version bumps of this extension.
+    The 0.3.0 source build passes all 26 selected provider-billing SQL scenarios in the
+    [reproducible conformance suite](https://github.com/Mattbusel/duckdb-llm-prices/tree/ab07591000e4983e6b267ea78cfe38776918113e/bench).
+    Built by Matthew Busel and [Tensorust](https://tensorust.com/).
