@@ -1,21 +1,26 @@
 extension:
   name: erpl_tunnel
-  description: Reach any TCP service from DuckDB through an SSH bastion, Tailscale or NetBird — and publish local ports back onto those networks.
-  version: 2026.11.24
+  description: This extension is an alias to the quack_tunnel extension. erpl_tunnel was renamed to quack_tunnel; loading erpl_tunnel installs and loads quack_tunnel, so existing scripts keep working. New code should use quack_tunnel directly.
   language: C++
   build: cmake
-  license: BSL 1.1
-  excluded_platforms: "windows_amd64_rtools;windows_amd64_mingw;wasm_mvp;wasm_eh;wasm_threads;"
-  requires_toolchains: "go"
-  # vcpkg.json pins builtin-baseline 84bab45d to hold openssl at 3.5.0: the newer
-  # 3.6.0 requires Linux kernel headers the arm64 build container does not carry.
-  # Without this the non-v1.5.5 builds would use the older default pin, which
-  # predates that baseline.
-  vcpkg_commit: 84bab45d415d22042bd0b9081aea57f362da3f35
+  license: MIT
+  requires_toolchains: "python3"
   maintainers:
     - jrosskopf
-
+  excluded_platforms: "windows_amd64_rtools;windows_amd64_mingw;wasm_mvp;wasm_eh;wasm_threads;"
 repo:
-  github: DataZooDE/erpl-tunnel
-  ref: 58243c377011d256d3c242834a584f9b45bfb2af
-  variegata: 58243c377011d256d3c242834a584f9b45bfb2af
+  github: duckdb/duckdb-extension-alias
+  ref: 7e7a9c0dd16ad46b3c2da4e96dedbfbce4aa67ae
+  canonical_name: quack_tunnel
+
+docs:
+  hello_world: |
+    -- erpl_tunnel was renamed to quack_tunnel. Loading the old name loads the new extension:
+    INSTALL erpl_tunnel FROM community;
+    LOAD erpl_tunnel;
+
+    -- New code should use the new name directly:
+    INSTALL quack_tunnel FROM community;
+    LOAD quack_tunnel;
+
+    SELECT * FROM tunnels();
