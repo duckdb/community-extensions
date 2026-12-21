@@ -1,7 +1,7 @@
 extension:
   name: anofox_decide
   description: Natural-language decisions on your data inside DuckDB — yes/no probabilities, one-of-N choices and ordinal scores with the answer sets written in the query, from hosted (TypeSafe Jev, Liquid AI D1, Cloudflare Clef, OpenAI Decisions, Gemini Decisions), local-server and in-process decision models (built-in ggml engine), plus calibration metrics
-  version: '2026.12.08'
+  version: '2026.12.22'
   language: C++
   build: cmake
   license: MIT
@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: DataZooDE/anofox-decide
-  ref: 2f29458d74ac790470a7c3a7e5cb79d561f38161
+  ref: 9c85d07205476dc8b800d8d81f8ed83d5a992044
   variegata: cc4c03e4f9882bc09a1ef8083e2b7a9c318b498a
 
 docs:
@@ -60,9 +60,11 @@ docs:
     ### Pick the model that fits
     One interface, several models, comparable in a single query:
 
-    - **Hosted:** TypeSafe **Jev** (`typesafe`), Liquid AI **D1** (`liquid`) and Cloudflare **Clef** /
+    - **Hosted:** TypeSafe **Jev** (`typesafe`), Liquid AI **D1** (`liquid`), Cloudflare **Clef 2** / **Clef** /
       **Clef-flash** / **Clef-omni** (`cloudflare`, on Workers AI), OpenAI **gpt-6-luna** (`openai`, the Decisions API),
-      Google **gemini-decision-1** (`gemini`, Gemini Decisions) and a **Microsoft Decision** deployment in your own
+      Google **gemini-decision-2** / **gemini-decision-1** (`gemini`, Gemini Decisions), **OpenRouter** (`openrouter`,
+      any decision model on `openrouter.ai/rankings/decisions` such as `perplexity/pplx-decider-v1.3:free` and
+      `liquid/d1.3-ultra` through one key), and a **Microsoft Decision** deployment in your own
       Foundry resource (`microsoft`); a refusal comes back as NULL. Calls send the text you
       score to the provider, so they sit behind an explicit opt-in (`anofox_decide_allow_remote`),
       off by default.
@@ -107,12 +109,13 @@ docs:
     ### Surface
     - `decide_probability` / `decide_decision` / `decide_choice` / `decide_choice_distribution` / `decide_score` — evaluate one question
     - `decide_many` / `decide_table` / `decide_answers` — several questions about one text, as JSON, rows, or a list to `unnest`
+    - `decide_query` / `decide_sql` / `decide_sql_template` & DuckDB 2.0 `SET current_dialect = 'decide'` (`DECIDE '...'` / `DECIDE SQL '...'` with `CHOOSE (...)` multi-template routing and `PARTS (...) [COMBINE (...)]` FK-bridged composition) — decomposed decision-model SQL generation with live catalog introspection
     - `decide_accuracy` / `decide_brier_score` / `decide_ece` / `decide_fit_calibration` — quality metrics and calibration (aggregates)
     - `decide_register_model` / `decide_unregister_model` / `decide_models` / `decide_services` / `decide_doctor` — models, keys and diagnostics
     - `decide_download` / `decide_token_count` — fetch a local model, count tokens for its window
     - `SET anofox_decide_*` settings (default model, remote opt-in, concurrency, timeout, retries)
 
-    Every function is also available as `anofox_decide_*`. A Claude Code plugin with four skills
+    Every function is also available as `anofox_decide_*`. A Claude Code plugin with five skills
     teaches an assistant the whole SQL API: `/plugin marketplace add DataZooDE/anofox-decide`. See the
     [project repository](https://github.com/DataZooDE/anofox-decide) for the full SQL API, examples
     and troubleshooting.
