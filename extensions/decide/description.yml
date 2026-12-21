@@ -1,7 +1,7 @@
 extension:
   name: decide
   description: Filter, classify, and score text with OpenAI Decisions, TypeSafe Jev, or Cloudflare Clef
-  version: 0.3.0
+  version: 0.3.1
   language: C++
   build: cmake
   license: MIT
@@ -10,8 +10,8 @@ extension:
     - gzheng92
 repo:
   github: gzheng92/duckdb-decide
-  # Validated DuckDB 2.0.0 source revision: the v0.3.0 release commit.
-  ref: 02b348c935229e5bfd785879b6d503791137541e
+  # Validated DuckDB 2.0.0 source revision: the v0.3.1 release commit.
+  ref: d24b6b2258c9471be853555002b195634f5c8709
 docs:
   hello_world: |
     -- OpenAI example; use your own API key.
