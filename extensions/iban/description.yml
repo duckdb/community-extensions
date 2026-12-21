@@ -1,0 +1,37 @@
+extension:
+  name: iban
+  description: Validate IBANs and extract their bank and branch identifiers
+  version: 0.1.0
+  language: Rust
+  build: cargo
+  license: MIT
+  excluded_platforms: "wasm_threads;windows_amd64_rtools;windows_amd64_mingw;linux_amd64_musl"
+  requires_toolchains: "rust;python3"
+  maintainers:
+    - ericqu
+
+repo:
+  github: ericqu/duckdb_iban
+  ref: 081160d928f5468ca79c056832cde439cd4f46fe
+
+docs:
+  hello_world: |
+    SELECT iban_is_valid('GB29NWBK60161331926819') AS valid,    -- true
+           iban_bank_id('GB29NWBK60161331926819') AS bank,      -- NWBK
+           iban_branch_id('GB29NWBK60161331926819') AS branch;  -- 601613
+  extended_description: |
+    Validates IBANs offline: country, length, structure and check digits are verified against the
+    official SWIFT IBAN registry.
+
+    - `iban_is_valid(iban)` returns a boolean.
+    - `iban_bank_id(iban)` and `iban_branch_id(iban)` return the identifiers of a valid IBAN, or
+      NULL when the IBAN is invalid or its country defines none.
+
+    IBANs are expected in electronic format (upper case, no spaces). Normalize other input first:
+
+    ```sql
+    SELECT iban_is_valid(upper(replace('de44 5001 0517 5407 3249 31', ' ', '')));
+    ```
+
+    A valid IBAN is well formed; this does not tell whether the account exists. The validation
+    comes from the [iban_validation_rs](https://github.com/ericqu/iban_validation) Rust crate.
