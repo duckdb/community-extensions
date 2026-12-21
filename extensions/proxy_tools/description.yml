@@ -1,0 +1,49 @@
+extension:
+  name: proxy_tools
+  description: Parse, clean and build proxy strings (host:port:user:pass, proxy URLs) in SQL
+  version: 0.1.0
+  language: C
+  build: cmake
+  license: MIT
+  requires_toolchains: "python3"
+  maintainers:
+    - prian3003
+
+repo:
+  github: proxmint/duckdb-proxy-tools
+  ref: 24ed7c759a4f218f2d0091adf0be376d3070f5d3
+
+docs:
+  hello_world: |
+    -- Any common format in, one struct out
+    SELECT parse_proxy('gw.example.com:8080:bob:s3cret');
+    -- {'scheme': NULL, 'host': gw.example.com, 'port': 8080, 'username': bob, 'password': s3cret}
+
+    -- One clean URL, with the login percent-encoded
+    SELECT proxy_url('1.2.3.4:8080:bob:p@ss');
+    -- http://bob:p%40ss@1.2.3.4:8080
+
+    -- Clean a mixed list: one format, no duplicates, no junk
+    SELECT DISTINCT proxy_url(line) AS url
+    FROM (SELECT unnest(string_split(content, chr(10))) AS line FROM read_text('proxies.txt'))
+    WHERE url IS NOT NULL;
+  extended_description: |
+    Proxy lists come in mixed formats. `proxy_tools` reads the common ones and works with any provider's lines. It only works on
+    text and makes no network requests.
+
+    - `parse_proxy(line)` returns `STRUCT(scheme, host, port, username, password)`, or `NULL` when the line isn't a proxy.
+    - `proxy_url(line [, default_scheme])` writes the line as `scheme://user:pass@host:port`. A line without a scheme gets
+      `default_scheme`, which is `http` when you leave it out.
+
+    It reads `host:port`, `host:port:user:pass`, `user:pass@host:port`, `user:pass:host:port`, `host:port@user:pass` and
+    `http`, `https`, `socks4`, `socks4a`, `socks5` and `socks5h` URLs. Passwords may contain `:` and `@`, and IPv6 addresses go
+    in brackets.
+
+    To load a live list, read the JSON API of the [Proxmint free proxy list](https://proxmint.com/free-proxies):
+
+    ```sql
+    SELECT proxy_url(p.ip || ':' || p.port, p.protocol) AS url, p.countryCode
+    FROM (SELECT unnest(rows) AS p FROM read_json('https://proxmint.com/api/free-proxies?protocol=socks5'));
+    ```
+
+    Made by [Proxmint](https://proxmint.com), a paid proxy service.
