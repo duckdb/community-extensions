@@ -1,0 +1,39 @@
+extension:
+  name: mailwoman
+  description: Offline neural postal-address parsing and normalization for DuckDB (dual-licensed AGPL-3.0-only OR LicenseRef-Commercial for cloud and BI operators)
+  version: 0.1.0
+  language: Rust
+  build: cargo
+  license: AGPL-3.0-only
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64;windows_arm64;windows_amd64_rtools;windows_amd64_mingw;linux_amd64_musl"
+  requires_toolchains: "rust;python3"
+  maintainers:
+    - GirlBossRush
+
+repo:
+  github: mailwoman/duckdb-mailwoman
+  ref: 4c3053a4f855ece1eb16605aaedcb0d469880328
+
+docs:
+  hello_world: |
+    SELECT mw_normalize_address('1600 PENNSYLVANIA AVE NW, WASHINGTON DC 20500');
+    -- After pointing MAILWOMAN_MODEL_DIR, MAILWOMAN_DATA_ROOT, or mw_set_model_dir at local weights:
+    SELECT mw_parse_address('1600 Pennsylvania Ave NW, Washington, DC 20500', 'US');
+  extended_description: |
+    `mailwoman` brings offline neural postal-address parsing (`mailwoman-parse`, packed int8 `MWN1` byte-stem transformer + CRF Viterbi decoding) directly into DuckDB SQL without an external server or Node.js runtime.
+
+    ### Functions
+    - `mw_parse_address(raw VARCHAR)` -> `STRUCT(house_number, street, unit, locality, dependent_locality, region, postcode, country, venue, normalized_text, locale_country)`
+    - `mw_parse_address(raw VARCHAR, locale VARCHAR)` -> `STRUCT(...)`
+    - `mw_parse_address(raw VARCHAR, locale VARCHAR, model_dir VARCHAR)` -> `STRUCT(...)`
+    - `mw_normalize_address(raw VARCHAR)` -> `VARCHAR`
+    - `mw_set_model_dir(path VARCHAR)` -> `VARCHAR`
+
+    ### Model Weights
+    Model weights (`model.mwn1`, `model-card.json`, and runtime lexicons) are loaded from disk and cached in memory per directory (`RwLock<HashMap<PathBuf, Arc<Parser>>>`). Configure weights via `SELECT mw_set_model_dir('/path/to/weights')`, the 3rd argument of `mw_parse_address`, or environment variables (`MAILWOMAN_MODEL_DIR`, `MAILWOMAN_WEIGHTS_OVERLAY_ROOT`, `MAILWOMAN_DATA_ROOT`).
+
+    ### Platforms
+    Native POSIX targets (`linux_amd64`, `linux_arm64`, `osx_amd64`, `osx_arm64`) are supported in Community Extensions builds. Windows targets (`windows_amd64`, `windows_arm64`) are temporarily excluded until `mailwoman-parse` is published as a standalone crate on crates.io, and WebAssembly targets (`wasm_mvp`, `wasm_eh`, `wasm_threads`) are deferred because browsers do not expose a local filesystem for loading 22+ MB `MWN1` model weights.
+
+    ### Dual Licensing
+    `mailwoman` is dual-licensed under `AGPL-3.0-only OR LicenseRef-Commercial`. Cloud, SaaS, and proprietary BI operators who cannot comply with AGPL-3.0-only network copyleft terms can obtain a commercial license from Sister Software (`hello@sister.software`).
