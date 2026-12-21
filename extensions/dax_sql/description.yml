@@ -11,7 +11,7 @@ extension:
 
 repo:
   github: djouallah/dax-sql-duckdb
-  ref: 4fb7eb54941294de7ecc8a01876b853c60745b52
+  ref: 8717c7c00e34480b04a978ea86a46aa706c4c6c3
 
 docs:
   hello_world: |
