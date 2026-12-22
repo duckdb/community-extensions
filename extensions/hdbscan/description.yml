@@ -10,7 +10,7 @@ extension:
 
 repo:
   github: igor-suhorukov/duckdb-hdbscan
-  ref: 247057e62e27595b39af855b6bd1468c389d0152
+  ref: c90bff6db2a8defbcc7f5549ab26c0e4efabaae7
 
 docs:
   hello_world: |
@@ -27,5 +27,6 @@ docs:
     and membership probability. A label of -1 marks noise. Set
     `calculate_medoid` to true to identify a representative point in each cluster.
 
-    The extension runs on the CPU and can use GPU acceleration when built with
-    Vulkan support.
+    Native 64-bit builds include the Vulkan shaders. Automatic mode uses a
+    compatible discrete GPU for eligible workloads and the CPU otherwise.
+    Run `SELECT hdbscan_gpu_info();` to check the available Vulkan device.
