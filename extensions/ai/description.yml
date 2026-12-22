@@ -1,7 +1,7 @@
 extension:
   name: ai
   description: "Call LLMs from SQL to classify, summarize, extract typed fields, embed and search text, or query your tables, with local models or 35+ hosted APIs"
-  version: 0.11.0
+  version: 0.12.0
   language: C++
   build: cmake
   license: MIT
@@ -11,7 +11,7 @@ extension:
 
 repo:
   github: leonardovida/duckdb-ai
-  ref: 5ac6cb83a00ce2c3ba180adae5c4639a1df09ce5
+  ref: ffa48c4b07d0f8678d75dbb7048ad3e78834b305
 
 docs:
   hello_world: |
