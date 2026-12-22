@@ -1,0 +1,54 @@
+extension:
+  name: splunk_hec
+  description: Send query results to the Splunk HTTP Event Collector with COPY ... (FORMAT splunk_hec)
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  maintainers:
+    - debugactiveprocess
+
+repo:
+  github: debugactiveprocess/duckdb-splunk-extension
+  ref: 8fa5732ceaabfa1daae3e91be40fa4a714bd6bd2
+
+docs:
+  hello_world: |
+    -- The HEC token lives in a secret, never in the query text; it is redacted in duckdb_secrets().
+    CREATE SECRET hec (
+        TYPE splunk_hec,
+        TOKEN '00000000-0000-0000-0000-000000000000',
+        SCOPE 'https://splunk.example.com:8088'
+    );
+
+    -- Every row becomes one HEC event; the time comes from the ts column.
+    COPY (
+        SELECT TIMESTAMP '2026-12-05 10:02:11' AS ts, 'WS-014' AS host,
+               'H1 credential access' AS hypothesis, 'T1003.001' AS technique
+    ) TO 'https://splunk.example.com:8088'
+      (FORMAT splunk_hec, INDEX 'threat_hunting', SOURCETYPE 'duckdb:hunting', HOST_COLUMN 'host');
+
+    -- Any target that is not a URL gets the same events written to a file, to check them first.
+    COPY (SELECT 42 AS answer) TO 'events.json' (FORMAT splunk_hec);
+  extended_description: |
+    `splunk_hec` adds a `splunk_hec` format to `COPY ... TO`. Each row of the query becomes one event for the
+    [Splunk HTTP Event Collector](https://docs.splunk.com/Documentation/Splunk/latest/Data/UsetheHTTPEventCollector):
+    the row goes inside `event` as JSON, the event time comes from a `TIMESTAMP`, `TIMESTAMPTZ` or `DATE` column,
+    and the rows are sent in batches from several threads. It was made for the end of an investigation done in DuckDB,
+    to send the findings to the SIEM where the rest of the team works.
+
+    - **Target**: an `http(s)://host:8088` URL posts to `/services/collector/event`; any other path writes the same
+      events to a file, one JSON object per line, to check them or send them later.
+    - **Options**: `INDEX`, `SOURCETYPE` (default `_json`), `SOURCE` (default `duckdb`), `HOST`, `HOST_COLUMN`,
+      `TIME_COLUMN` (default: the first of `ts`, `_time`, `timestamp`, `time` with a time type),
+      `EVENTS_PER_REQUEST` (500), `MAX_REQUEST_BYTES` (1,000,000), `RETRIES` (3) and `SECRET`.
+    - **Secrets**: `CREATE SECRET (TYPE splunk_hec, TOKEN ..., SCOPE ...)`, with an optional `CHANNEL` for tokens that
+      use indexer acknowledgment. The token is redacted in `duckdb_secrets()`.
+    - **HTTP**: requests go through DuckDB's HTTP layer from `httpfs` (autoloaded), so proxy, timeout and
+      `ca_cert_file` settings apply. The server certificate is always verified because the request carries the token;
+      a lab with a self-signed certificate turns it off for its URL with `CREATE SECRET (TYPE http, VERIFY_SSL false, SCOPE ...)`.
+    - **Errors**: HTTP 429 and 503 are retried with a growing wait. Any other error stops the `COPY` with Splunk's
+      answer and the number of events already accepted.
+
+    Documentation and an end-to-end test against a real Splunk:
+    [debugactiveprocess/duckdb-splunk-extension](https://github.com/debugactiveprocess/duckdb-splunk-extension).
