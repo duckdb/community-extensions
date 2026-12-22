@@ -1,0 +1,60 @@
+extension:
+  name: quack_metrics
+  description: Query metrics for quack servers and clients - QPS, TPS, latency histograms and errors, as Prometheus metrics or SQL
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads"
+  maintainers:
+    - dentiny
+
+repo:
+  github: dentiny/duckdb_quack_metrics
+  ref: 516f4f393cd72f6bf69bb1576b69ddc26062bcb0
+
+docs:
+  hello_world: |
+    INSTALL quack;
+    INSTALL quack_metrics FROM community;
+    -- also loads quack; load it before quack_serve
+    LOAD quack_metrics;
+
+    -- server: every session quack_serve opens from now on is recorded with role=server
+    CALL quack_serve('quack:0.0.0.0:9494', token = 'secret');
+
+    -- QPS, error rate, latency percentiles and TPS over the last minute, one row per role
+    SELECT role, qps, error_rate, p50_ms, p99_ms, read_tps, write_tps, open_connections
+    FROM quack_metrics_summary();
+
+    -- every series in the Prometheus text exposition format, for a /metrics endpoint to return
+    SELECT quack_metrics_prometheus();
+
+    -- client: record this connection's queries to a quack server with role=client
+    ATTACH 'quack:quack-server:9494' AS remote (TOKEN 'secret');
+    CALL quack_metrics_track_current_connection();
+
+  extended_description: |
+    `quack_metrics` adds query-level metrics to [quack](https://github.com/duckdb/duckdb-quack), on both the server
+    (sessions opened by `quack_serve`) and the client (connections that opt in with
+    `quack_metrics_track_current_connection`). `LOAD quack_metrics` loads quack as well; install quack first.
+
+    Metrics, all labelled by `role` (`server` or `client`):
+    - `quack_queries_total`: statements finished, by statement class (select, insert, ddl, transaction, ...) and status
+    - `quack_query_duration_seconds`: latency histogram, by statement class, from 0.5 ms to 60 s
+    - `quack_transactions_total`: transactions finished, by result (commit, rollback) and kind (read, write)
+    - `quack_active_queries`, `quack_open_connections`: gauges
+
+    Functions:
+    - `quack_metrics_summary(window_size := INTERVAL 60 SECONDS)`: QPS, error rate, average and p50/p95/p99 latency,
+      read and write TPS over a sliding window of up to 5 minutes, one row per role
+    - `quack_metrics_prometheus()`: every series in the Prometheus text exposition format 0.0.4, for the process
+      hosting the server to return from an HTTP endpoint for Prometheus to scrape
+    - `quack_metrics_stats()`: every series as a table of name, type, labels and value
+    - `quack_metrics_track_current_connection(role := 'client')`: records the current connection under a role
+    - `quack_metrics_reset()`: zeroes the counters and histograms
+
+    Recording costs two clock reads and a few relaxed atomic increments per statement, with no background threads.
+    The connection that runs `quack_serve`, and other local connections such as health checks and metric scrapes,
+    are not recorded. See the [README](https://github.com/dentiny/duckdb_quack_metrics) for Prometheus setup,
+    dashboard queries and the exact counting rules.
