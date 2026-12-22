@@ -1,6 +1,6 @@
 extension:
   name: anofox_similarity
-  version: 2026.12.21
+  version: 2026.12.22
   description: "Multi-modal product similarity search for manufacturing supply chain planning. Find similar materials by BOM component overlap (Jaccard), graph-structural similarity (Weisfeiler-Lehman kernel), text embeddings, and transactional patterns, with predecessor detection and cold-start analog matching for demand forecasting. Requirements coverage matching: direction-aware value checks with units (EN/DE), property trees from JSON, a traced coverage kernel with gap lists, catalogue classification with your own vectors, vocabulary review, evaluation, and MinHash/LSH recall. Asset Administration Shell (AAS v3): read JSON/XML/AASX, match on ECLASS / IEC CDD ids, check data quality, and write results back as AAS. On DuckDB 2.0+, includes an opt-in composable 'similarity' SQL dialect (SET active_grammar_extensions = ['similarity']) covering all 93 functions."
   language: C++
   build: cmake
@@ -11,8 +11,8 @@ extension:
 
 repo:
   github: DataZooDE/anofox-similarity
-  ref: 821db0a2b2e57b24360aa27b762f28a8dee177db
-  variegata: 821db0a2b2e57b24360aa27b762f28a8dee177db
+  ref: 6360a224635130e571e22b2877ef4560b9e470e7
+  variegata: 6360a224635130e571e22b2877ef4560b9e470e7
 
 docs:
   hello_world: |
