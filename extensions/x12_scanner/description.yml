@@ -1,7 +1,7 @@
 extension:
   name: x12_scanner
   description: Stream X12 EDI files into SQL rows with envelope validation
-  version: 0.0.17
+  version: 0.0.19
   language: C++
   build: cmake
   license: MIT
@@ -11,7 +11,7 @@ extension:
 
 repo:
   github: AlexJReid/duckdb-x12-scanner
-  ref: c0683e46ef979b3fa171a7d7a5868fcb7b29efeb
+  ref: 568aa6620a5b67397e6a90866e79f54d06c65de7
 
 docs:
   hello_world: |
@@ -48,8 +48,6 @@ docs:
     | `x12_scanner` | Working directly with X12 segments across transaction sets. The low-level table-valued function `read_x12` streams files into segment rows and validates envelopes. Business context comes from the SQL views and helper macros you write for your transaction sets and trading partners. For example, to reconcile invoices, group lines and charges, or track warnings. |
     | [Community `x12`](https://duckdb.org/community_extensions/extensions/x12) | Looking up details in a column of X12 or UN-EDIFACT text, such as the first transaction type, the delimiters, the segment count, or elements from a particular segment. |
     | [Community `oxedi`](https://duckdb.org/community_extensions/extensions/oxedi) | Working with X12 835 remittances, whether you need ready-made tables for claims, services, payments, and adjustments or need to write an 835 back out. |
-
-    In a local benchmark (it is recommended you run your own) on DuckDB 2.0.1 and macOS arm64, counting transaction segments in about 32 MiB of synthetic X12 already in memory took 303 ms with `x12_parse` and 329 ms with community `x12_segment_count`, about 8% less time. For the same count across eight files, `read_x12` took 59 ms versus 359 ms for `read_text` plus `x12_segment_count` with one thread, and 16 ms versus 351 ms with four threads. Times are medians of five warm runs. The file measurements cover the full SQL query, including reading the files. 
     
     ### Query a purchase order acknowledgement
 
