@@ -1,6 +1,6 @@
 extension:
   name: anofox_scenario
-  version: 2026.11.24
+  version: 2026.12.21
   description: Git-like branching for analytical databases. Attach isolated what-if scenarios as catalogs, edit them with ordinary SQL on copy-on-write delta storage, branch, diff, and merge them back.
   language: C++
   build: cmake
@@ -12,8 +12,8 @@ extension:
 
 repo:
   github: DataZooDE/anofox-scenario
-  ref: 342d6fe5ced34b124f4639080502d09e70ad5079
-  variegata: 342d6fe5ced34b124f4639080502d09e70ad5079
+  ref: 611aac57d3ce98634c7a3260f0a116bfbb61d622
+  variegata: 611aac57d3ce98634c7a3260f0a116bfbb61d622
 
 docs:
   hello_world: |
@@ -56,9 +56,18 @@ docs:
     touched them are reported as conflicts (pre-images for live overlays, 3-way
     against the snapshot otherwise), and `scenario_merge_preview` shows the plan
     first. Base `ALTER TABLE ... ADD COLUMN` carries into open scenarios. Views
-    rebind inside scenarios, all base schemas are mirrored, and tables without a primary key work either via
-    `key_columns :=` declared identity or bag semantics with multiplicity
-    tracking.
+    rebind inside scenarios, all base schemas are mirrored, SQL macros branch
+    inside scenarios (`CREATE/DROP MACRO`, `scenario_diff_macros`, and
+    schema-scoped pinned snapshot versions), and tables without a primary key
+    work either via `key_columns :=` declared identity or bag semantics with
+    multiplicity tracking.
+
+    On DuckDB 2.0+, opt into the 4-tier SQL syntax extension via
+    `SET active_grammar_extensions = ['scenario']` for scenario DDL, diff/merge
+    verbs, `AT (SCENARIO => ...)`, `COMPARE SCENARIOS`, and inline `WHAT IF`
+    queries. Portable backing table functions (`scenario_table`,
+    `scenario_compare`, `scenario_eval`, `scenario_what_if`) work on both
+    DuckDB 1.5.6+ and 2.0+.
 
     Scenario worlds compose with table-name-driven extensions: for example
     `ts_forecast_by('s.demand', ...)` (anofox_forecast) forecasts a what-if
