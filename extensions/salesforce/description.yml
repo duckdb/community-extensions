@@ -1,17 +1,17 @@
 # Submission file for https://github.com/duckdb/community-extensions
 #
-# salesforce v0.23.1 submission (folds in the untagged v0.23.0). Report
-# Bridge resolves org-proven address/phone column tokens; macOS TLS validated
-# live (no setup needed) with a corrected verification-failure hint.
-# Supported matrix unchanged ({v1.5.6, v2.0.0, v2.0.1}). repo.ref pinned to
-# the v0.23.1 tag commit (git rev-parse v0.23.1^{commit}). Registry builds
-# against DuckDB v1.5.6, which this source supports.
+# salesforce v0.24.0 submission. New auth_source 'sf_cli' reads credentials
+# from the locally installed Salesforce CLI (macOS/Linux; contributed in
+# flozer/duckdb-salesforce#103, closes #99). Supported matrix unchanged
+# ({v1.5.6, v2.0.0, v2.0.1}). repo.ref pinned to the v0.24.0 tag commit
+# (git rev-parse v0.24.0^{commit}). Registry builds against DuckDB v1.5.6,
+# which this source supports.
 #
 
 extension:
   name: salesforce
-  description: Read-only access to Salesforce orgs as DuckDB SQL tables over the official REST and Bulk APIs — OAuth refresh-token or JWT-bearer auth (credentials from inline options, environment variables, or an SFDX auth URL), native ATTACH, projection + predicate pushdown, COUNT pushdown, explicit server-side aggregates with GROUP BY, lazy/auto/Bulk transports with PK chunking (Bulk blob/base64 compatibility guard), a per-job API quota governor, parent + grandparent relationship STRUCT columns with diagnostics, queryAll (archived + deleted), Tooling-API fast schema, and metadata helpers (manual cache refresh, picklist values, record types). Requires DuckDB v1.5.6 or newer.
-  version: 0.23.1
+  description: Read-only access to Salesforce orgs as DuckDB SQL tables over the official REST and Bulk APIs — OAuth refresh-token or JWT-bearer auth (credentials from inline options, environment variables, an SFDX auth URL, or the Salesforce CLI on macOS/Linux), native ATTACH, projection + predicate pushdown, COUNT pushdown, explicit server-side aggregates with GROUP BY, lazy/auto/Bulk transports with PK chunking (Bulk blob/base64 compatibility guard), a per-job API quota governor, parent + grandparent relationship STRUCT columns with diagnostics, queryAll (archived + deleted), Tooling-API fast schema, and metadata helpers (manual cache refresh, picklist values, record types). Requires DuckDB v1.5.6 or newer.
+  version: 0.24.0
   language: C++
   build: cmake
   license: MIT
@@ -28,7 +28,7 @@ repo:
   github: flozer/duckdb-salesforce
   # community-extensions CI checks out exactly this ref to build + sign.
   # tag v0.23.1
-  ref: 363f77a559d6cef68befa2362f308167d3798502
+  ref: f70e6c1d3b7a9a6200a9d40d2a43d14c996ac4b5
 
 docs:
   hello_world: |
@@ -70,6 +70,10 @@ docs:
     one source tree, version selected at build time; v1.5.2/v1.5.3 dropped in
     v0.15.0, v1.5.4/v1.5.5 dropped in v0.21.0 - see CHANGELOG.md). Full
     change history in this repo's CHANGELOG.md.
+    Since v0.24.0, auth_source 'sf_cli' reads credentials from the locally
+    installed Salesforce CLI (sf org auth show-sfdx-auth-url, run without a
+    shell, credentials kept in memory only; macOS/Linux, refused when
+    enable_external_access is false). Contributed by @connordouglashanna.
     Since v0.23.1, macOS needs no TLS setup: the bundled OpenSSL trusts the
     system bundle /etc/ssl/cert.pem (SSL_CERT_FILE only for a Keychain-only
     corporate root, combined with that bundle). Report Bridge also maps
