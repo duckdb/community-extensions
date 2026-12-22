@@ -1,7 +1,7 @@
 extension:
   name: anofox_similarity
-  version: 2026.11.25
-  description: "Multi-modal product similarity search for manufacturing supply chain planning. Find similar materials by BOM component overlap (Jaccard), graph-structural similarity (Weisfeiler-Lehman kernel), text embeddings, and transactional patterns, with predecessor detection and cold-start analog matching for demand forecasting. Requirements coverage matching: direction-aware value checks with units (EN/DE), property trees from JSON, a traced coverage kernel with gap lists, catalogue classification with your own vectors, vocabulary review, evaluation, and MinHash/LSH recall. Asset Administration Shell (AAS v3): read JSON/XML/AASX, match on ECLASS / IEC CDD ids, check data quality, and write results back as AAS."
+  version: 2026.12.22
+  description: "Multi-modal product similarity search for manufacturing supply chain planning. Find similar materials by BOM component overlap (Jaccard), graph-structural similarity (Weisfeiler-Lehman kernel), text embeddings, and transactional patterns, with predecessor detection and cold-start analog matching for demand forecasting. Requirements coverage matching: direction-aware value checks with units (EN/DE), property trees from JSON, a traced coverage kernel with gap lists, catalogue classification with your own vectors, vocabulary review, evaluation, and MinHash/LSH recall. Asset Administration Shell (AAS v3): read JSON/XML/AASX, match on ECLASS / IEC CDD ids, check data quality, and write results back as AAS. On DuckDB 2.0+, includes an opt-in composable 'similarity' SQL dialect (SET active_grammar_extensions = ['similarity']) covering all 93 functions."
   language: C++
   build: cmake
   license: BSL 1.1
@@ -11,8 +11,8 @@ extension:
 
 repo:
   github: DataZooDE/anofox-similarity
-  ref: 61ed663866eaa30aaaf8b9c5ada4dba832314049
-  variegata: 61ed663866eaa30aaaf8b9c5ada4dba832314049
+  ref: 6360a224635130e571e22b2877ef4560b9e470e7
+  variegata: 6360a224635130e571e22b2877ef4560b9e470e7
 
 docs:
   hello_world: |
@@ -64,6 +64,11 @@ docs:
     gap list. Supplier offers and requests can come straight from Asset
     Administration Shells (`aas_to_trees`, `aas_issues`, `aas_quality`), and a
     match can be written back as an AAS CoverageResult submodel.
+
+    On DuckDB 2.0+, an opt-in composable `similarity` SQL dialect
+    (`SET active_grammar_extensions = ['similarity']`) adds concise domain
+    syntax across all 93 functions with SQL audit mode, zero reserved keywords,
+    and clean composability alongside other grammar extensions.
 
     A Claude Code plugin with six skills (in the repository) teaches an AI
     assistant to write correct SQL for the extension.
