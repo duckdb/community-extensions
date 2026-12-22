@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: alitrack/duckdb-lark
-  ref: 05a4f7e7edd0ed9804f3574e5a18f4084bb77839
+  ref: f40f01f7d5e544f9d2fe06d90f45e3f5961fc994
 
 docs:
   hello_world: |
