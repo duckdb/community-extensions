@@ -1,0 +1,42 @@
+extension:
+  name: duckice
+  description: Query versioned Icechunk forecast arrays with point, batch, bounding-box, and polygon reads
+  version: 0.3.0
+  language: C++
+  build: cmake
+  license: Apache-2.0
+  maintainers:
+    - blizhan
+  requires_toolchains: "rust"
+  excluded_platforms: "linux_amd64_musl;linux_arm64_musl;windows_amd64;windows_arm64;windows_amd64_mingw;windows_amd64_rtools;wasm_mvp;wasm_eh;wasm_threads"
+  opt_in_platforms: "osx_amd64"
+
+repo:
+  github: chorust/duckice
+  ref: 4c3a0d9a4281c022f211287eb8f27c17b32d1c20
+  variegata: 4c3a0d9a4281c022f211287eb8f27c17b32d1c20
+
+docs:
+  hello_world: |
+    LOAD duckice;
+    SELECT DISTINCT function_name
+    FROM duckdb_functions()
+    WHERE function_name IN ('icechunk_catalog', 'icechunk_variables', 'read_icechunk', 'read_icechunk_regions')
+    ORDER BY function_name;
+  extended_description: |
+    DuckIce is a read-only DuckDB extension for querying versioned Icechunk v2
+    forecast arrays over anonymous HTTPS. It supports single-point, batch-point,
+    bounding-box, and planar Polygon/MultiPolygon WKB reads, single-variable and
+    multi-variable wide tables, and explicit STAC catalog discovery via
+    `icechunk_catalog()` and `icechunk_variables()`.
+
+    The core reader is implemented in Rust and linked behind a narrow internal
+    C ABI into the C++ DuckDB extension layer. External reads respect DuckDB's
+    `enable_external_access` setting.
+
+    DuckIce statically links GEOS 3.14.1 (LGPL-2.1) via `geos-src 0.2.4` and
+    restricts the loadable extension's exported dynamic symbols to the DuckDB
+    entry point so it does not collide with DuckDB's `spatial` extension.
+    See [docs/geos-distribution.md](https://github.com/chorust/duckice/blob/main/docs/geos-distribution.md)
+    for LGPL-2.1 relinking materials and build instructions, and
+    https://github.com/chorust/duckice for SQL examples and WeatherNext 3 usage.
