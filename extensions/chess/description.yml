@@ -1,18 +1,18 @@
 extension:
   name: chess
   description: A DuckDB extension for parsing and analyzing chess games in PGN format.
-  version: 0.6.2
+  version: 0.7.0
   language: Rust
   build: cmake
   license: MIT
   requires_toolchains: "rust"
-  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;linux_amd64_musl"
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;linux_amd64_musl;windows_amd64_mingw"
   maintainers:
     - dotneB
 
 repo:
   github: dotneB/duckdb-chess
-  ref: v0.6.2
+  ref: c789e58bfdfd0eda0cebee53789eb3fabfe5374e
 
 docs:
   hello_world: |
