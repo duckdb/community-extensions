@@ -52,3 +52,5 @@ docs:
 
     Documentation and an end-to-end test against a real Splunk:
     [debugactiveprocess/duckdb-splunk-extension](https://github.com/debugactiveprocess/duckdb-splunk-extension).
+    A worked example with screenshots, from Sysmon events to a finding in Splunk:
+    [From DuckDB to Splunk in One COPY](https://debugactiveprocess.github.io/notes/DuckDB-to-Splunk-in-One-COPY.html).
