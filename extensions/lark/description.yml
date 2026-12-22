@@ -1,0 +1,43 @@
+extension:
+  name: lark
+  description: Query Lark and Feishu spreadsheets by A1 range and optionally write results back to an explicitly enabled range
+  version: 0.1.0
+  language: Rust
+  build: cargo
+  license: MIT
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_rtools;windows_amd64_mingw;linux_amd64_musl;linux_arm64_musl"
+  requires_toolchains: "rust;python3"
+  maintainers:
+    - alitrack
+
+repo:
+  github: alitrack/duckdb-lark
+  ref: 05a4f7e7edd0ed9804f3574e5a18f4084bb77839
+
+docs:
+  hello_world: |
+    INSTALL lark FROM community;
+    LOAD lark;
+
+    -- Inspect the output schema without credentials or a network request.
+    DESCRIBE SELECT * FROM read_lark_sheet(
+        'https://team.larksuite.com/sheets/example', 'tab!A1:C10'
+    );
+
+    -- With LARK_ACCESS_TOKEN in the host environment, substitute your link and sheet ID.
+    -- SELECT * FROM lark_sheets('https://team.larksuite.com/sheets/example');
+    -- SELECT * FROM read_lark_sheet_auto('https://team.larksuite.com/sheets/example', 'tab!A1:C10');
+
+  extended_description: |
+    Discover worksheets and query ordinary Lark or Feishu Sheets spreadsheets.
+    The standard reader preserves text identifiers and uses column letters.
+    The `_raw` reader returns formulas and JSON values. The `_auto` reader
+    fetches the rectangle at bind time to infer headers and types.
+
+    Use `feishu_sheets` and `read_feishu_sheet` with a Feishu link and
+    `FEISHU_ACCESS_TOKEN` for the China service. Both sites also support
+    app credentials supplied by a trusted host. SQL users share that identity.
+
+    Writes are disabled by default. A standalone `CALL write_lark_sheet(...)`
+    or `CALL write_feishu_sheet(...)` can overwrite one host-approved range.
+    Remote writes survive SQL rollback. See the repository for setup and limits.
