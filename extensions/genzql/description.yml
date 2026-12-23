@@ -1,0 +1,39 @@
+extension:
+  name: genzql
+  description: A Gen Z SQL dialect, no cap
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  maintainers:
+    - Dtenwolde
+
+repo:
+  github: Dtenwolde/genzql
+  ref: ee2717c467cb0d2251015a15a23a4d2331e1555e
+
+docs:
+  hello_world: |
+    SET current_dialect = 'genzql';
+
+    manifest squad besties (id normie main character, name tea, aura thicc);
+    yeet into besties receipts (1, 'alex', 9001), (2, 'sam', 300), (3, 'robin', -50);
+
+    slay name, vibe_check mood aura mogs 1000 its giving 'main character'
+                          mood aura mogged by 0 its giving 'ick'
+                          basic 'npc' periodt its giving status
+    outta besties
+    tier list aura fell off;
+
+    RESET current_dialect;
+    SELECT yassify('SELECT name FROM besties ORDER BY aura DESC LIMIT 1');
+  extended_description: |
+    genzql replaces the keywords of SQL by Gen Z slang: `slay` is `SELECT`, `outta` is `FROM`, `lowkey` is `WHERE` and a
+    `LEFT JOIN` is a `situationship`. Turn it on with `SET current_dialect = 'genzql'`, and go back to standard SQL with
+    `RESET current_dialect`.
+
+    With the `genzql` dialect, standard SQL is an error: `ok boomer. "SELECT" is cheugy, it's "slay" now`. The
+    `genzql_unc` dialect accepts both.
+
+    `yassify(sql)` translates standard SQL to genzql, `translate_for_unc(sql)` translates it back, and
+    `FROM urban_dictionary()` lists all of the slang.
