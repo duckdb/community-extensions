@@ -1,7 +1,7 @@
 extension:
   name: gtfs
-  description: GTFS transit feed normalization, validation, analysis, pathfinding and route geometry functions
-  version: 1.1.0
+  description: Import, validate and query GTFS transit feeds, including stations, routes, trips, pathways and route shapes
+  version: 1.1.1
   language: C++
   build: cmake
   license: MIT
@@ -10,14 +10,50 @@ extension:
 
 repo:
   github: gabrielAHN/gtfs-duckdb
-  ref: d179d667e6aa2e5a1763256a37b5ec844a07a7a9
+  ref: 73b59deef9acf693a424f02b44a3a0e8164b08aa
 
 docs:
   hello_world: |
-    SELECT route_type_to_name(3);
+    -- 'feed' is a folder with the feed's .txt files.
+    -- Check it with the rules of the MobilityData GTFS validator:
+    PRAGMA gtfs_validate('feed');
+
+    -- Import it, then query it. Stations with the most routes:
+    PRAGMA gtfs_import('feed');
+    SELECT stop_name, route_count, exit_count
+    FROM get_stations_table_data()
+    ORDER BY route_count DESC, stop_name
+    LIMIT 10;
+
+    -- The stations of one route, by route_id:
+    SELECT station_name, stop_lat, stop_lon FROM get_route_stations('Red');
+
+    -- Helper functions need no import:
+    SELECT route_type_to_name(3);             -- Bus
+    SELECT gtfs_time_to_seconds('25:15:00');  -- 90900
   extended_description: |
-    GTFS DuckDB (gtfs) registers GTFS transit functions at LOAD and exposes explicit dataset lifecycle pragmas:
-    PRAGMA gtfs_prepare, PRAGMA gtfs_init and PRAGMA gtfs_refresh. Loading does not create or reset tables.
-    PRAGMA gtfs_import('feed') reads a GTFS folder and builds every table. PRAGMA gtfs_validate('feed') checks it
-    with the MobilityData GTFS validator's rules for the files gtfs_import reads. Spatial geometry functions need the
-    spatial extension loaded. See https://github.com/gabrielAHN/gtfs-duckdb for the function reference.
+    `gtfs` reads [GTFS](https://gtfs.org) schedule feeds, the format transit agencies publish their stops, routes and
+    timetables in. `LOAD gtfs` only registers functions; it does not create or change any table.
+
+    - **Validate**: `PRAGMA gtfs_validate('feed')` checks the feed without importing it and returns one row per kind of
+      problem. Every notice is then in the `gtfs_validation_notices` table, and `gtfs_validation_rules()` lists the rules.
+    - **Import**: `PRAGMA gtfs_import('feed')` builds the tables the query functions read. Importing again replaces the
+      dataset and keeps edits made in the `Edit*` tables. `PRAGMA gtfs_refresh` rebuilds after an edit.
+    - **Query**: `get_stations_table_data()`, `get_routes_table_data()`, `get_trips_table_data()`, `get_station_info(...)`,
+      `get_route_stops(...)` and other `get_*` functions return stations, routes, trips and stop times.
+    - **Find paths**: `find_shortest_path(...)`, `find_all_paths(...)` and `find_reachable_stops(...)` follow the pathways
+      inside a station, up to `max_hops` steps. They try every path, so raise `max_hops` a little at a time.
+    - **Convert values**: `route_type_to_name(...)`, `gtfs_time_to_seconds(...)` and similar functions work in any query.
+
+    **Good to know**
+
+    - Import and validation read `stops`, `pathways`, `routes`, `trips`, `stop_times`, `shapes`, `calendar` and
+      `calendar_dates`. Only `stops.txt` is required for an import. Other files in the feed are not read.
+    - For feeds too large to validate in one transaction, `gtfs_validate_sql('feed')` returns the same checks as separate
+      statements to run one by one.
+    - Functions that return geometry need the `spatial` extension loaded.
+    - The function table below also lists the internal parts of `gtfs_validate`: `gtfs_vc_*`, `gtfs_vr_*`,
+      `gtfs_validate_rules_*` and most of `gtfs_validation_*`. They can change in any release.
+
+    See the [function reference](https://github.com/gabrielAHN/gtfs-duckdb/blob/main/docs/functions.md) and
+    [how validation works](https://github.com/gabrielAHN/gtfs-duckdb/blob/main/docs/validation.md).
