@@ -1,0 +1,31 @@
+extension:
+  name: allswap_validator
+  description: SQL-native pre-flight multi-chain cryptocurrency address and memo validation
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  requires_toolchains: ""
+  maintainers:
+    - mh185
+
+repo:
+  github: mh185/duckdb-allswap-validator
+  ref: f1cab5c7c1e5f1843478809518d31044fdad1334
+
+docs:
+  hello_world: |
+    INSTALL allswap_validator FROM community;
+    LOAD allswap_validator;
+
+    SELECT allswap_validate_address('ETH', '0x742d35Cc6634C0532925a3b844Bc454e4438f44e');
+    SELECT allswap_validate_address('BTC', 'bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq');
+
+  extended_description: |
+    allswap_validator brings pre-flight multi-chain cryptocurrency address checksum and format validation
+    into DuckDB SQL pipelines. Data engineers, compliance analysts, and treasury operators can validate
+    payout CSVs, Parquet exports, and address tables across EVM, Bitcoin, Solana, XRP, Stellar, TRON,
+    and TON networks before broadcasting transactions.
+
+    Companion web validator (46+ chains) and reference docs:
+    https://allswap.io/tools/address-validator
