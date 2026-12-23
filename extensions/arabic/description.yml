@@ -1,0 +1,49 @@
+extension:
+  name: arabic
+  description: Arabic text and phone numbers - one spelling for matching names, digits, and mobile numbers of the 22 Arab countries
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  requires_toolchains: "python3"
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads"
+  maintainers:
+    - arabybot
+
+repo:
+  github: arabybot/duckdb-arabic
+  ref: 77d5d791172a70344c3dc5f6ec8f9bbcfe38f62c
+
+docs:
+  hello_world: |
+    -- The same customer, written three times
+    SELECT arabic_normalize(name) AS person, arabic_phone(phone, 'EG') AS phone, count(*) AS orders
+    FROM (VALUES ('أحمد علي', '0100 123 4567'), ('احمد على', '٠١٠٠١٢٣٤٥٦٧'), ('أحْمَد  علي', '+20 100 123 4567')) t(name, phone)
+    GROUP BY ALL;
+    -- احمد علي | +201001234567 | 3
+  extended_description: |
+    Customer lists from Arab countries hold the same person under several spellings, and the same number in several forms.
+    This extension gives each of them one form, so that `GROUP BY` and `JOIN` work.
+
+    | Function | Gives |
+    |---|---|
+    | `arabic_normalize(text)` | one spelling, for matching: `مُحَمَّـد  أَحْمَد` becomes `محمد احمد` |
+    | `arabic_strip_marks(text)` | the text without vowel signs and tatweel, for showing |
+    | `arabic_to_ascii_digits(text)` | Arabic and Persian digits as 0-9 |
+    | `arabic_from_ascii_digits(text)` | 0-9 as Arabic digits |
+    | `arabic_share(text)` | how much of the letters is Arabic, 0 to 1 |
+    | `arabic_phone(text [, country])` | the number as `+201001234567`, or `NULL` when it is not one |
+    | `arabic_phone_info(text [, country])` | a struct with the number, its country and whether it is a mobile number |
+    | `arabic_whatsapp_link(text [, country [, message]])` | the address that opens a WhatsApp chat |
+
+    The rows of a file that need a look before anything is sent to them:
+
+    ```sql
+    SELECT phone FROM 'customers.csv' WHERE arabic_phone(phone, 'SA') IS NULL;
+    ```
+
+    The country is a code (`EG`), a calling code (`20`) or a name in Arabic, English or French. The rules for each country come
+    from [libphonenumber](https://github.com/google/libphonenumber). For single numbers, with the name of the mobile network, there
+    is a [phone number checker for Arab countries](https://arabybot.com/tools/arab-phone-number-checker?lang=en) with a free API.
+
+    Everything happens inside DuckDB: no lookups, no accounts. The extension uses the stable C API.
