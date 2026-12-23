@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: arabyhost/duckdb-zonefile
-  ref: c2d429fb72f8f50be3ec9135347d3867a548a8b4
+  ref: aa7189862f699f701e9bad2807ad1f2bc4c77a97
 
 docs:
   hello_world: |
