@@ -1,7 +1,7 @@
 extension:
   name: anofox_tabular
-  version: '2026.12.10'
-  description: A DuckDB extension for data quality, validation and anomaly detection in SQL - 17 data quality checks (volume, nulls, freshness, schema drift, regex and value-set compliance, duplicates, referential integrity, time-aware baselines) with a table-driven check-suite runner, column profiling and correlations including nested types, hash- and join-based table diffing, anomaly detection with Isolation Forest (categorical, Extended IF, SCiForest), DBSCAN and explainable OutlierTree, PII detection and masking (22 types including IBAN, credit cards, API keys and NER-based names, organizations and locations), email validation with DNS/SMTP checks, international address parsing (libpostal), phone number validation (libphonenumber), EU VAT validation (28 countries), and currency-aware money arithmetic.
+  version: '2026.12.23'
+  description: A DuckDB extension for data quality, validation, anomaly detection, and text matching in SQL - 17 data quality checks (volume, nulls, freshness, schema drift, regex and value-set compliance, duplicates, referential integrity, time-aware baselines) with a table-driven check-suite runner, column profiling and correlations including nested types, hash- and join-based table diffing, anomaly detection with Isolation Forest (categorical, Extended IF, SCiForest), DBSCAN and explainable OutlierTree, PII detection and masking (22 types including IBAN, credit cards, API keys and NER-based names, organizations and locations), local ggml text embeddings, catalogue mapping and typed record deduplication with ANN blocking, a DuckDB 2.0 contextual tabular PEG SQL dialect, email validation with DNS/SMTP checks, international address parsing (libpostal), phone number validation (libphonenumber), EU VAT validation (28 countries), and currency-aware money arithmetic.
   language: C++
   build: cmake
   excluded_platforms: "windows_amd64_rtools;windows_amd64_mingw;wasm_mvp;wasm_eh;wasm_threads;linux_arm64;linux_amd64_musl;osx_amd64;" 
@@ -10,8 +10,8 @@ extension:
     - jrosskopf
 repo:
   github: DataZooDE/anofox-tabular
-  ref: 5584409bf5f1977512b55692078f2fd326d91487
-  variegata: 5584409bf5f1977512b55692078f2fd326d91487
+  ref: 96eca437612b1922dce257878f58f7d8a103245d
+  variegata: 96eca437612b1922dce257878f58f7d8a103245d
 docs:
   hello_world: |
     -- Validate contact data
@@ -35,8 +35,11 @@ docs:
   extended_description: |
     Anofox Tabular brings data quality engineering into DuckDB: checks that return pass/fail
     assertion rows, check suites defined in a SQL table, profiling, table diffs for migration
-    validation, and anomaly detection, plus validators and normalizers for emails, addresses,
-    phone numbers, EU VAT IDs, money and PII. Everything runs locally inside DuckDB.
+    validation, anomaly detection, and local ggml text embeddings, catalogue mapping and typed
+    record deduplication with ANN blocking, plus validators and normalizers for emails,
+    addresses, phone numbers, EU VAT IDs, money and PII. On DuckDB 2.0+, the contextual
+    `tabular` PEG SQL dialect provides concise `TABULAR ...` statements alongside the portable
+    SQL functions. Everything runs locally inside DuckDB.
 
     Functions carry an `anofox_tab_` prefix and a short alias (`email_is_valid` for
     `anofox_tab_email_is_valid`). Documentation:
