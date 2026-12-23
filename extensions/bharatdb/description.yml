@@ -1,0 +1,48 @@
+extension:
+  name: bharatdb
+  description: Write SQL in Indian languages - Hindi, Sanskrit, Tamil, Telugu, Bengali and six more, each in its own script
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  maintainers:
+    - singhpratech
+
+repo:
+  github: singhpratech/bharatdb
+  ref: cfd36f3c000fe216a42b511427a5133e3cb3edb7
+
+docs:
+  hello_world: |
+    INSTALL bharatdb FROM community;
+    LOAD bharatdb;
+
+    -- Hindi, in the word order of the language (verb last)
+    कर्मचारी तालिका बनाओ (नाम पाठ, वेतन पूर्णांक);
+    कर्मचारी में मान ('राम', ५००००), ('सीता', ७५०००) प्रवेश करो;
+    कर्मचारी से नाम चुनो जहाँ वेतन > ६०००० है;
+
+    -- Sanskrit: the table carries the ending -तः, and the words may come in any order
+    यत्र वेतन > ६०००० चिनु नाम कर्मचारीतः;
+
+    -- See the SQL a query is read as (here: Tamil)
+    SELECT bharatdb_translate('பணியாளர் இருந்து பெயர் தேர்ந்தெடு');
+  extended_description: |
+    BharatDB lets DuckDB queries be written with Hindi, Marathi, Sanskrit, Punjabi, Gujarati, Bengali,
+    Tamil, Telugu, Kannada, Malayalam or Odia keywords, in their own scripts and with native digits.
+
+    A statement can follow the word order of the language (verb last: `कर्मचारी से नाम चुनो`) or the
+    word order of SQL (`चुनो नाम से कर्मचारी`). In Sanskrit the table of a query is marked with the
+    ending `-तः` and the parts of the query may come in any order.
+
+    The extension is a parser override: it rewrites the statement text to SQL and hands it to DuckDB's
+    own parser, so results, performance and every DuckDB feature are unchanged. Statements that start
+    with an English keyword are passed through untouched, as are strings, quoted identifiers and
+    comments. Loading the extension sets `allow_parser_override_extension` to `fallback`.
+
+    Functions: `bharatdb_translate(query)` shows the SQL a query is read as, `bharatdb_keywords()` and
+    `bharatdb_languages()` list every word and language, and `bharatdb_add_keyword(word, sql)` /
+    `bharatdb_remove_keyword(word)` change the vocabulary at runtime.
+
+    The Hindi vocabulary is the most complete; the other languages cover everyday SQL and have not yet
+    been reviewed by native speakers. Corrections are welcome in the repository.
