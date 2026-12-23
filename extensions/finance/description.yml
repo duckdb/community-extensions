@@ -1,7 +1,7 @@
 extension:
   name: finance
   description: SQL-native quant finance functions for DuckDB
-  version: 0.3.5
+  version: 0.3.6
   language: C++
   build: cmake
   license: MIT
@@ -10,7 +10,7 @@ extension:
     - leonardovida
 repo:
   github: leonardovida/duckdb-finance
-  ref: de23a6d1638f05e8a058517580a380325e55fce9
+  ref: 25dd1c7cec6dc649bc84f37db5d3b786dc8737a4
 docs:
   hello_world: |
     INSTALL finance FROM community;
