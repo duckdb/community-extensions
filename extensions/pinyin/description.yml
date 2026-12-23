@@ -1,0 +1,40 @@
+# Descriptor for DuckDB's community extensions repository
+# (duckdb/community-extensions, extensions/pinyin/description.yml).
+#
+# Rust extension on DuckDB's v2 C API (USE_UNSTABLE_C_API=1, CAPI_VERSION=2),
+# pinned to DuckDB 2.0.1, built through extension-ci-tools'
+# c_api_extensions/rust.Makefile (see ./Makefile), aligned with
+# duckdb/extension-template-rs c517ec1.
+extension:
+  name: pinyin
+  description: Store Mandarin syllables in a structured PINYIN type and filter them by 声母, 韵母 and 声调 with one masked compare.
+  version: 0.1.0
+  language: Rust
+  build: cargo
+  license: MIT
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_mingw;windows_amd64_rtools;linux_amd64_musl"
+  requires_toolchains: "rust;python3"
+  maintainers:
+    - montmorill
+
+repo:
+  github: hantingroup/duckdb-pinyin
+  ref: 99bfab29a48261aa8b0ea8287b9caeebd646c67f
+
+docs:
+  hello_world: |
+    CREATE TABLE t(s PINYIN);
+    INSERT INTO t VALUES ('zhong1'), ('guó'), ('shǎng'), (NULL);
+
+    -- 韵母 ang, 声母 and 声调 free
+    SELECT s::VARCHAR, s::USMALLINT FROM t WHERE pinyin_match(s, '?ang');
+  extended_description: |
+    `PINYIN` is a two-byte column type for one Mandarin syllable, registered as an alias of `USMALLINT`. It packs 声母, 韵母 and 声调 into disjoint bit fields, so filtering is one masked compare per value rather than a string match.
+
+    - `VARCHAR -> PINYIN` parses a written syllable (`zhong1`, `zhōng`, `zhong`); `PINYIN -> VARCHAR` renders it with a tone mark; `PINYIN -> USMALLINT` exposes the packed bits.
+    - `pinyin_match(s, pattern)` matches one syllable, or a `PINYIN[]` against a whitespace-separated pattern such as `zhong ** guo` or `p * *`.
+    - `pinyin_pattern(pattern)` returns `STRUCT(mask USMALLINT, value USMALLINT)`. A literal call is constant-folded away, leaving `(s & mask) = value` as ordinary bitwise SQL.
+
+    Patterns can leave any part free: `p?` (声母 p), `?ang` (韵母 ang), `zhong1` (声母, 韵母 and 阴平), `*` (any syllable), `/` (零声母), `&` (伪声母 R). A pattern that names nothing legal is an error rather than a silent `false`.
+
+    This extension parses pinyin orthography into a typed value; it does not convert Han characters to pinyin. For text romanization and phrase dictionaries, see the `duck_pinyin` extension.
