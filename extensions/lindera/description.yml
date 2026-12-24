@@ -1,0 +1,54 @@
+extension:
+  name: lindera
+  description: Tokenizes Japanese, Korean, and Chinese text with Lindera, for full-text search
+  version: 7.4.3
+  language: Rust
+  build: cargo
+  license: MIT
+  excluded_platforms: "wasm_mvp;wasm_threads;windows_amd64_mingw"
+  opt_in_platforms: "osx_amd64;windows_arm64"
+  requires_toolchains: "rust;python3"
+  maintainers:
+    - mosuka
+
+repo:
+  github: lindera/lindera-duckdb
+  ref: e276b1c0da6f0f2da64a51aeccd27ae870080275 # v7.4.3
+
+docs:
+  hello_world: |
+    -- Point the extension at a Lindera configuration file that names a dictionary
+    -- downloaded from https://github.com/lindera/lindera/releases
+    SET lindera_config_file = '/path/to/lindera.yml';
+
+    -- Tokenize text
+    SELECT t.surface, t.details[1] AS pos
+    FROM (SELECT unnest(lindera_tokenize('東京に行く')) AS t);
+
+    -- Full-text search: index the surfaces joined by spaces, and tokenize the query the same way
+    INSTALL fts;
+    LOAD fts;
+    CREATE TABLE docs AS
+    SELECT id, body, array_to_string([t.surface FOR t IN lindera_tokenize(body)], ' ') AS body_tokens
+    FROM (VALUES
+      (1, '関西国際空港限定トートバッグを買った。'),
+      (2, '東京国際空港で限定のお土産を買った。'),
+      (3, '関西の空港から東京へ飛んだ。')
+    ) AS v(id, body);
+    PRAGMA create_fts_index('docs', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0);
+    SELECT id, body, score
+    FROM (
+      SELECT id, body, fts_main_docs.match_bm25(id, array_to_string([t.surface FOR t IN lindera_tokenize('東京 限定')], ' ')) AS score
+      FROM docs
+    )
+    WHERE score IS NOT NULL
+    ORDER BY score DESC;
+
+  extended_description: |
+    The extension `lindera` tokenizes Japanese, Korean, and Chinese text with [Lindera](https://github.com/lindera/lindera), a morphological analyzer. `lindera_tokenize(text)` returns the surface, the byte offsets, and the dictionary details of each token, and its dependency when the configuration has the token filter `japanese_dependency`.
+
+    DuckDB's `fts` extension accepts only its built-in tokenizers, which split text on whitespace and punctuation. Join the surfaces of the tokens by spaces into a column, build the FTS index on that column, and tokenize the query the same way before passing it to `match_bm25`.
+
+    The extension embeds no dictionary. Download a dictionary from the [Lindera releases](https://github.com/lindera/lindera/releases), name it in a Lindera configuration file (`lindera.yml`), and set `lindera_config_file` to that file, or the environment variable `LINDERA_CONFIG_FILE`. See [lindera-duckdb](https://github.com/lindera/lindera-duckdb) for the details.
+
+    A build for DuckDB-Wasm is distributed too. A page has no directories of the computer, so the dictionary comes from the origin private file system (OPFS) of the browser or from a web server: see the section DuckDB-Wasm of the README of [lindera-duckdb](https://github.com/lindera/lindera-duckdb).
