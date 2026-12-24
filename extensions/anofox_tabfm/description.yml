@@ -1,7 +1,7 @@
 extension:
   name: anofox_tabfm
   description: Zero-shot tabular machine learning inside DuckDB — classification, regression, synthetic-data generation and imputation with real tabular foundation models (Mitra, TabDPT, TabPFN v2/2.5/2.6/3/3.5, TabICL, Orion-BiX/MSP, TabFM, LimiX-2/2M, Causilo, Nori, Inpriora, EXAONE Tabular, Kumo-Tabular) on a built-in ggml engine (optional CUDA, ROCm and Apple MLX plugins), no training loop
-  version: '2026.12.09'
+  version: '2026.12.24'
   language: C++
   build: cmake
   license: MIT
@@ -12,8 +12,8 @@ extension:
 
 repo:
   github: DataZooDE/anofox-tabfm
-  ref: 88bb5e64c24aa307c3101f6b2731e92b31ec2611
-  variegata: 4df1dc74543ff2f1682cdcc14698e98447fae98c
+  ref: b1374a091c5f3eb9c42eceebef00518602f6d568
+  variegata: b1374a091c5f3eb9c42eceebef00518602f6d568
 
 docs:
   hello_world: |
@@ -125,6 +125,17 @@ docs:
     quantile binning used for continuous columns — see `docs/GENERATE.md` in the
     repository for what the method does and does not preserve. It is **not** a
     differential-privacy mechanism.
+
+    ### SQL statements (DuckDB 2.0)
+    On DuckDB 2.0 the same functions can be written as statements, enabled per session:
+
+    ```sql
+    SET current_dialect = 'tabfm';
+    PREDICT CLASS species FROM iris MODEL 'mitra';
+    ```
+
+    `PREDICT CLASS`, `PREDICT VALUE`, `IMPUTE`, `GENERATE n ROWS` and `CROSS VALIDATE` are available.
+    On DuckDB 1.5 use the functions.
 
     ### Inference
     Runs on a built-in [ggml](https://github.com/ggml-org/ggml) engine on the CPU. CUDA, ROCm and
