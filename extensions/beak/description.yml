@@ -10,7 +10,7 @@ extension:
     - arslnb
 repo:
   github: "arslnb/beak-duckdb"
-  ref: "399bc7294b00636bf55425fda1a64ce4ddcb4ec8"
+  ref: "d364171342756088cca59d3cd5e9b9b148eed64b"
 docs:
   hello_world: |
     CREATE TEMP TABLE observations(site VARCHAR, reading DOUBLE);
@@ -28,4 +28,4 @@ docs:
     Jev can receive your question, the date, schema metadata, relationships,
     choices and candidate SQL including filter literals. Beak sends no data rows.
     Review inferred joins and share only questions and schemas suitable for Jev.
-    See https://github.com/arslnb/beak-duckdb/blob/399bc7294b00636bf55425fda1a64ce4ddcb4ec8/NATIVE.md for scope and limits.
+    See https://github.com/arslnb/beak-duckdb/blob/d364171342756088cca59d3cd5e9b9b148eed64b/NATIVE.md for scope and limits.
