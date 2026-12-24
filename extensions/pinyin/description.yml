@@ -21,6 +21,7 @@ extension:
 repo:
   github: hantingroup/duckdb-pinyin
   ref: c9dbd3af9bf72e5014945f635d913ff473296425
+  variegata: 2b59b4e8d50f7c459519042e168b29405db0b4f3
 
 docs:
   hello_world: |
