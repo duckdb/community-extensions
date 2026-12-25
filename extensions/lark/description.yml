@@ -1,7 +1,7 @@
 extension:
   name: lark
-  description: Query Lark and Feishu spreadsheets by A1 range and optionally write results back to an explicitly enabled range
-  version: 0.1.0
+  description: "Read Lark and Feishu Sheets, Base, Wiki and Docs with opt-in writes to Sheets and Base"
+  version: 0.2.0
   language: Rust
   build: cargo
   license: MIT
@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: alitrack/duckdb-lark
-  ref: 2ca0eb49d6ffaef55510ea0cfcd9f035422a1c85
+  ref: 94089fd279a5455fc9dd8468830a929757aabcc9
 
 docs:
   hello_world: |
