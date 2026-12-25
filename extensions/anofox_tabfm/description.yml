@@ -1,7 +1,7 @@
 extension:
   name: anofox_tabfm
   description: Zero-shot tabular machine learning inside DuckDB — classification, regression, synthetic-data generation and imputation with real tabular foundation models (Mitra, TabDPT, TabPFN v2/2.5/2.6/3/3.5, TabICL, Orion-BiX/MSP, TabFM, LimiX-2/2M, Causilo, Nori, Inpriora, EXAONE Tabular, Kumo-Tabular) on a built-in ggml engine (optional CUDA, ROCm and Apple MLX plugins), no training loop
-  version: '2026.12.24'
+  version: '2026.12.25'
   language: C++
   build: cmake
   license: MIT
@@ -12,8 +12,8 @@ extension:
 
 repo:
   github: DataZooDE/anofox-tabfm
-  ref: b1374a091c5f3eb9c42eceebef00518602f6d568
-  variegata: b1374a091c5f3eb9c42eceebef00518602f6d568
+  ref: a7c89815ad5e670fc3c0d1fcb6d80f3736ed57a4
+  variegata: a7c89815ad5e670fc3c0d1fcb6d80f3736ed57a4
 
 docs:
   hello_world: |
@@ -46,7 +46,7 @@ docs:
     MLOps: the model reads your labelled rows as context and predicts the rest.
 
     ### Built-in models
-    27 models ship in the extension and are selected with `model :=` (or a
+    28 models ship in the extension and are selected with `model :=` (or a
     `SET anofox_tabfm_default_model` once per session).
 
     Commercially usable:
@@ -56,7 +56,7 @@ docs:
     - **tabicl-v2** — Inria (BSD-3-Clause).
     - **inpriora** — Ant Group (Apache-2.0).
     - **kumo-tabular-small**, **-medium**, **-large** — NVIDIA (OpenMDW-1.1).
-    - **nori-30m**, **nori-1-5** — Synthefy (Apache-2.0). Regression only.
+    - **nori-30m**, **nori-1-5**, **nori-1-5-62m** — Synthefy (Apache-2.0). Regression only.
     - **orion-bix**, **orion-msp** — Lexsi Labs (MIT). Classification only.
     - **tabpfn-v2** — Prior Labs (Apache-2.0, attribution).
     - **limix-2m** — StableAI (Apache-2.0 plus attribution: "Built with StableAI LimiX").
