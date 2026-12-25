@@ -1,7 +1,7 @@
 extension:
   name: anofox_decide
   description: Natural-language decisions on your data inside DuckDB — yes/no probabilities, one-of-N choices and ordinal scores with the answer sets written in the query, from hosted (TypeSafe Jev, Liquid AI D1, Cloudflare Clef, OpenAI Decisions, Gemini Decisions), local-server and in-process decision models (built-in ggml engine), plus calibration metrics
-  version: '2026.12.22'
+  version: '2026.12.24'
   language: C++
   build: cmake
   license: MIT
@@ -12,8 +12,8 @@ extension:
 
 repo:
   github: DataZooDE/anofox-decide
-  ref: 9c85d07205476dc8b800d8d81f8ed83d5a992044
-  variegata: cc4c03e4f9882bc09a1ef8083e2b7a9c318b498a
+  ref: 95a444eae1635c3bb2ffe86f4cdb1ab918663bd4
+  variegata: 95a444eae1635c3bb2ffe86f4cdb1ab918663bd4
 
 docs:
   hello_world: |
