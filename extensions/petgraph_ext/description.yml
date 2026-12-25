@@ -1,7 +1,7 @@
 extension:
   name: petgraph_ext
-  description: Graph algorithms for DuckDB — PageRank, shortest path, SCC, MST, and more via petgraph
-  version: 0.6.0
+  description: "Graph algorithms with reusable named graphs, PageRank, grouped shortest paths, SCC and MST"
+  version: 0.7.0
   language: Rust
   build: cargo
   license: MIT
@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: alitrack/duckdb_petgraph
-  ref: f732cb5b56cf9c4a5cd293c060959c11206341d2
+  ref: eb1b005a9a84b0ec0788e327426cd1c6773df925
   ref_next: f732cb5b56cf9c4a5cd293c060959c11206341d2
 
 docs:
