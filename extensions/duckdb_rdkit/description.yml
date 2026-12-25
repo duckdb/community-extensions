@@ -1,7 +1,7 @@
 extension:
   name: duckdb_rdkit
-  description: Cheminformatics with RDKit for DuckDB - SMILES/SDF molecules, substructure search, and molecular descriptors.
-  version: 0.3.0
+  description: Cheminformatics with RDKit for DuckDB
+  version: 0.4.1
   language: C++
   build: cmake
   license: MIT
@@ -10,5 +10,5 @@ extension:
   excluded_platforms: "osx_amd64;windows_amd64;windows_amd64_mingw;wasm_mvp;wasm_eh;wasm_threads"
 repo:
   github: bodowd/duckdb_rdkit
-  ref: aeb2f466efee14eb67096da8ebcfda566189eb6a
+  ref: 2e976d84fc789c4e52ab3f8cffa184a296384a58
 
