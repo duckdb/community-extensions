@@ -1,0 +1,52 @@
+extension:
+  name: connectorx
+  description: Stream query results from PostgreSQL, MySQL, SQL Server, Oracle, BigQuery, ClickHouse, TDengine and SQLite into DuckDB through ConnectorX, with memory that does not grow with the result size.
+  version: 0.1.0
+  language: Rust
+  build: cargo
+  license: MIT
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_rtools;windows_amd64_mingw;linux_amd64_musl"
+  requires_toolchains: "rust;python3"
+  maintainers:
+    - gigamori
+
+repo:
+  github: gigamori/duckdb-connectorx
+  ref: 945280556b86d2807334a9bc973e0f99795f0808
+
+docs:
+  hello_world: |
+    INSTALL connectorx FROM community;
+    LOAD connectorx;
+
+    -- Read a query result from a source database, batch by batch
+    SELECT * FROM cx_scan('sqlite:///path/to/file.sqlite', 'SELECT * FROM t');
+
+    -- Split the source query on an integer column into 4 partitions
+    SELECT count(*) FROM cx_scan(
+        'postgresql://user@host:5432/db', 'SELECT * FROM lineitem',
+        partition_on := 'l_orderkey', partition_num := 4);
+
+    -- Use a connection name from ~/.duckdb/cx/connections.toml, so no password is written in SQL
+    SELECT * FROM cx_scan('pg_prod', 'SELECT * FROM orders');
+    SELECT name, uri FROM cx_connections();  -- secrets shown as ***
+
+  extended_description: |
+    `cx_scan(conn, query)` runs `query` on a source database through the Rust library of
+    [ConnectorX](https://github.com/sfu-db/connector-x) and returns the rows to DuckDB one Arrow
+    record batch at a time, so memory stays flat however large the result is. No Python is involved:
+    DuckDB calls ConnectorX directly.
+
+    `conn` is a ConnectorX connection URI or the name of an entry in a per-user connection file
+    (`~/.duckdb/cx/connections.toml`, or the path in `CX_CONNECTIONS`). Secrets of the connection are
+    replaced with `***` in every error message. `cx_connections()` lists the file with secrets masked.
+
+    Named parameters: `protocol`, `partition_on`, `partition_num`, `partition_min`, `partition_max`,
+    `batch_size` (default 2048).
+
+    Verification status: SQLite is tested end to end. The other sources are built in and their type
+    conversion is tested on synthetic batches, but no query has been run against a live server.
+
+    Known limits: no projection or filter pushdown (select only the needed columns in `query`); every
+    decimal arrives as `DECIMAL(38,10)`; the Oracle source needs the Oracle Instant Client at query time.
+    See the repository README for every parameter, source URI and type mapping.
