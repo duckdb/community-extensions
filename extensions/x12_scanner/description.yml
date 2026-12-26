@@ -1,7 +1,7 @@
 extension:
   name: x12_scanner
   description: Stream X12 EDI files into SQL rows with envelope validation
-  version: 0.0.19
+  version: 0.0.20
   language: C++
   build: cmake
   license: MIT
@@ -11,16 +11,19 @@ extension:
 
 repo:
   github: AlexJReid/duckdb-x12-scanner
-  ref: 568aa6620a5b67397e6a90866e79f54d06c65de7
+  ref: 2a3cfbbd032d9475fa84175146babb8b6ebdce11
 
 docs:
   hello_world: |
-    -- Stream directly from a file, glob, /dev/stdin, or remote storage
+    -- Stream segments directly from a file, glob, /dev/stdin, or remote storage
     -- (supports s3://, az://, blob://, https://, etc. via DuckDB filesystem extensions)
     SELECT segment_index, tag, elements FROM read_x12('samples/orders.edi') LIMIT 5;
 
-    -- Or parse an inline X12 855 purchase order acknowledgement
-    SELECT s.segment_index, s.tag, s.elements
+    -- Enable the opt-in `x12` helper macros and query an inline X12 855 acknowledgement
+    PRAGMA x12_macros;
+
+    CREATE OR REPLACE TEMP VIEW ack_855 AS
+    SELECT s.*
     FROM unnest(x12_parse(
       'ISA*00*          *00*          *ZZ*ACME_HARDWARE  *ZZ*NORTHSTAR_RET  *260315*1425*U*00401*000004201*0*P*:~' ||
       'GS*PR*ACME_HARDWARE*NORTHSTAR_RET*20260315*1425*14*X*004010~' ||
@@ -34,47 +37,47 @@ docs:
       'GE*1*14~' ||
       'IEA*1*000004201~'
     )) AS u(s);
+
+    SELECT
+        loop_index AS line_number,
+        any_value(x12.pair_any(elements, 6, ['UP', 'VP', 'VN'])) FILTER (WHERE tag = 'PO1') AS sku,
+        any_value(x12.num(elements[4]))                          FILTER (WHERE tag = 'PO1') AS unit_price,
+        any_value(elements[1])                                   FILTER (WHERE tag = 'ACK') AS ack_status,
+        any_value(x12.num(elements[2]))                          FILTER (WHERE tag = 'ACK') AS qty_acked
+    FROM x12.loops((SELECT * FROM ack_855), 'PO1')
+    GROUP BY loop_index
+    ORDER BY loop_index;
   extended_description: |
-    `x12_scanner` lets you query ASC X12 EDI files straight from DuckDB. It returns one row per segment—including envelopes—so you can query elements directly with SQL, reconstruct loops, map them to typed columns, and export results to Parquet or NDJSON.
+    `x12_scanner` lets you query ASC X12 EDI files straight from DuckDB. A single-pass 16-byte SIMD scanner (ARM64 NEON and x86-64 SSE2, with a scalar fallback) streams one row per segment—including envelopes—in parallel across files with projection pushdown, constant-vector envelope emission, and strict 4010/5010 envelope validation. Query elements directly with SQL, reconstruct loops and hierarchies with the opt-in `x12` helper macros, and export results to Parquet or NDJSON.
 
-    The segment reader works across X12 transaction sets, including purchase orders (850), invoices (810), purchase order acknowledgements (855), ship notices (856), claims (837), and remittances (835). Use SQL views to map the segments and loops relevant to your transaction set and trading partner.
+    The segment reader works across X12 transaction sets, including purchase orders (850), invoices (810), purchase order acknowledgements (855), ship notices (856), claims (837), and remittances (835).
 
-    ### Which extension should I use?
-
-    There are several DuckDB extensions for working with X12 EDI. Each has different tradeoffs in speed, memory usage, and functionality.
-
-    | Extension | Best fit |
-    | --- | --- |
-    | `x12_scanner` | Working directly with X12 segments across transaction sets. The low-level table-valued function `read_x12` streams files into segment rows and validates envelopes. Business context comes from the SQL views and helper macros you write for your transaction sets and trading partners. For example, to reconcile invoices, group lines and charges, or track warnings. |
-    | [Community `x12`](https://duckdb.org/community_extensions/extensions/x12) | Looking up details in a column of X12 or UN-EDIFACT text, such as the first transaction type, the delimiters, the segment count, or elements from a particular segment. |
-    | [Community `oxedi`](https://duckdb.org/community_extensions/extensions/oxedi) | Working with X12 835 remittances, whether you need ready-made tables for claims, services, payments, and adjustments or need to write an 835 back out. |
-    
     ### Query a purchase order acknowledgement
 
-    Run this from the project checkout. It extracts a vendor SKU and an acknowledged quantity from the sample 855. `x12_pair` finds the SKU by qualifier even when a trading partner changes the order of the pairs.
+    Run this from the project checkout. `PRAGMA x12_macros` enables the embedded `x12` macro schema so `x12.loops` groups each `PO1`/`ACK` line loop, `x12.pair_any` resolves product IDs regardless of pair ordering, and `x12.num` / `x12.dt` decode X12 numbers and dates.
 
     ```sql
-    WITH segments AS (
-        SELECT interchange_index, group_index, transaction_index, transaction_control, tag, elements,
-               count_if(tag = 'PO1') OVER (
-                   PARTITION BY interchange_index, group_index, transaction_index
-                   ORDER BY segment_index
-               ) AS line_number
-        FROM read_x12('test/fixtures/order_ack_855.edi', empty_as_null = true)
-        WHERE transaction_type = '855' AND tag IN ('PO1', 'ACK')
-    )
-    SELECT transaction_control, line_number,
-           max(x12_pair(elements, 6, 'VP')) FILTER (WHERE tag = 'PO1') AS vendor_sku,
-           sum(TRY_CAST(elements[2] AS DECIMAL(18, 4))) FILTER (WHERE tag = 'ACK') AS acknowledged_quantity
-    FROM segments
-    WHERE line_number > 0
-    GROUP BY interchange_index, group_index, transaction_index, transaction_control, line_number
+    PRAGMA x12_macros;
+
+    CREATE OR REPLACE TEMP VIEW ack_raw AS
+    SELECT * FROM read_x12('test/fixtures/order_ack_855.edi', empty_as_null = true);
+
+    SELECT
+        transaction_control,
+        loop_index AS line_number,
+        any_value(x12.pair_any(elements, 6, ['UP', 'VP', 'VN'])) FILTER (WHERE tag = 'PO1') AS sku,
+        any_value(elements[1])                                   FILTER (WHERE tag = 'ACK') AS ack_status,
+        any_value(x12.num(elements[2]))                          FILTER (WHERE tag = 'ACK') AS acknowledged_quantity,
+        any_value(x12.dt(elements[5]))                           FILTER (WHERE tag = 'ACK') AS estimated_ship_date
+    FROM x12.loops((SELECT * FROM ack_raw), 'PO1')
+    WHERE transaction_type = '855'
+    GROUP BY filename, interchange_index, group_index, transaction_index, transaction_control, line_number
     ORDER BY transaction_control, line_number;
     ```
 
-    The [README](https://github.com/AlexJReid/duckdb-x12-scanner#example-views-and-queries) includes invoice header, line, and charge views, along with examples for exporting results to Parquet and newline-delimited JSON.
+    The [README](https://github.com/AlexJReid/duckdb-x12-scanner#example-views-and-queries) has more examples, including 810 invoice reconciliation, 856 `HL` hierarchies, and Parquet/NDJSON exports. See [MACROS.md](https://github.com/AlexJReid/duckdb-x12-scanner/blob/main/MACROS.md) for the full helper reference.
 
-    ### Functions
+    ### Functions & Opt-in Macros
 
     ```text
     read_x12(path VARCHAR | VARCHAR[],
@@ -85,15 +88,19 @@ docs:
               tolerant BOOLEAN = false,
               empty_as_null BOOLEAN = false) -> LIST<STRUCT>
     x12_pair(elements VARCHAR[], start BIGINT, qualifier VARCHAR) -> VARCHAR
+    PRAGMA x12_macros;
     ```
 
     - **`read_x12`** streams one row per segment with projection pushdown and parallelism across files. Pass a path, glob, list of paths or globs, `/dev/stdin`, or a remote path through DuckDB filesystem extensions. The optional arguments are named, for example `read_x12(path, empty_as_null = true)`. A `NULL` option uses its default. `max_transaction_bytes` sets a positive byte limit for a transaction or a single segment. The default is 64 MiB.
-    - **`x12_parse`** accepts a text or blob value and returns a list of segment structs. The optional booleans are positional. Use `x12_parse(content, false, true)` to keep strict validation and get SQL `NULL` for empty elements. An explicit `NULL` argument returns `NULL`. The parser uses the default 64 MiB limit.
+    - **`x12_parse`** parses a text or blob value zero-copy in memory and returns a list of segment structs. The optional booleans are positional. Use `x12_parse(content, false, true)` to keep strict validation and get SQL `NULL` for empty elements. An explicit `NULL` argument returns `NULL`. The parser uses the default 64 MiB limit.
     - **`x12_pair`** starts at the 1-based `start` element and scans alternating qualifier/value pairs. For example, `x12_pair(elements, 6, 'VP')` returns the value after the first matching `VP` qualifier. A missing match, a `NULL` argument or matched value, or a start below 1 returns `NULL`.
+    - **`PRAGMA x12_macros`** (or `SET x12_scanner_macros = true;`, also accepted in `DBConfig` on load) registers an opt-in library of temporary internal SQL macros in the `x12` schema (works on read-only databases and leaves `.duckdb` files untouched; `SET x12_scanner_macros = false;` removes `x12` from `search_path`):
+      - **Scalar macros**: `x12.elem`, `x12.num`, `x12.n0`, `x12.nn` (exact `DECIMAL` implied decimals), `x12.dt` (`D8`/`D6` dates), `x12.dt_range` (`RD8` ranges), `x12.tm` (times), `x12.comp` (composite split/lookup), `x12.rep` (5010 repetitions), `x12.pair_any`, `x12.pairs` (`MAP`), and `x12.tx_key`.
+      - **Table macros** take a subquery over segment rows and include `x12.transactions`, `x12.warnings`, `x12.loops`, `x12.hl_tree` (recursive `HL` hierarchies), `x12.parties` (`N1`..`N4`/`PER`), `x12.entities` (`NM1`..`N4`), `x12.refs` (`REF`), and `x12.dates` (`DTM`/`DTP`).
 
     ### Row Schema & Options
 
-    Every row includes its envelope metadata (`interchange_index`, `group_index`, `transaction_index`, `sender_id`, `receiver_id`, `transaction_type`, `transaction_control`, `version`, `component_separator`) alongside `segment_index`, `byte_offset`, `tag`, `elements` (1-based indexing: `elements[1]` is element 01), and `warnings`.
+    Every row includes its envelope metadata (`interchange_index`, `group_index`, `transaction_index`, `sender_id`, `receiver_id`, `transaction_type`, `transaction_control`, `version`, `component_separator`, `repetition_separator`) alongside `segment_index`, `byte_offset`, `tag`, `elements` (1-based indexing: `elements[1]` is element 01), and `warnings`.
 
     - **Envelope validation.** The default `tolerant = false` enforces strict checks on 4010/5010 envelopes (`ISA`/`GS`/`ST`/`SE`/`GE`/`IEA` and `TA1`). Setting `tolerant` to `true` reports readable trailer count and control mismatches in `warnings` and allows EOF to terminate a well-formed final `IEA` with a warning. Malformed trailer fields still raise errors.
     - **Empty elements.** The default `empty_as_null = false` preserves an empty element between adjacent separators (`**`) as `''`. Set it to `true` to return SQL `NULL` at the same element position.
