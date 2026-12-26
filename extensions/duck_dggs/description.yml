@@ -1,8 +1,8 @@
 extension:
   name: duck_dggs
-  description: DuckDB extension for discrete global grid systems (DGGS) powered by DGGRID v9.31.
+  description: DuckDB extension for discrete global grid systems (DGGS) powered by DGGRID v9.41.
   
-  version: 0.3.0 # x-release-please-version
+  version: 0.3.1 # x-release-please-version
   language: C++
   build: cmake
   license: MIT
@@ -15,7 +15,7 @@ repo:
   # placeholder: release-please.yml stamps it with the release SHA on its way
   # to community-extensions. There is no `variegata` ref: the extension no
   # longer builds against DuckDB v1.5.
-  ref: 87c86742c25774417812ac634b358d89bdbcab19
+  ref: 7f6b6108169b64b2f5c421836b3058ef5893ef87
 
 docs:
   hello_world: |
@@ -28,7 +28,7 @@ docs:
 
     -- Cell ID → cell centre point
     SELECT seqnum_to_geo(2380, 5);
-    -- → POINT (-0.9020481122620776 1.4282740292403947e-09)
+    -- → POINT (-0.9020481122620821 1.4282726074767326e-09)
 
     -- Cell ID → cell boundary polygon (requires the spatial extension)
     LOAD spatial;
