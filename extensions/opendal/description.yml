@@ -1,7 +1,7 @@
 extension:
   name: opendal
-  description: Access S3, GCS, Azure, HTTP, local filesystem, and other storage services through Apache OpenDAL
-  version: "0.2.0"
+  description: "Query and write 10+ local and remote storage services with DuckDB SQL through one Apache OpenDAL extension. Caching, tuning and observability are built in."
+  version: "0.3.0"
   language: C++ & Rust
   build: cmake
   license: MIT
@@ -9,86 +9,149 @@ extension:
     - chitralverma
   requires_toolchains: rust
   # Exclusions:
-  # - WASM: extension-ci-tools pins rust-toolchain@1.86 which is below opendal's MSRV (1.91). See https://github.com/duckdb/extension-ci-tools/issues/385
+  # - WASM: tokio's net feature (via reqwest/hyper) pulls in mio, which does not build for wasm32-unknown-emscripten.
   # - MinGW: Rtools MinGW is missing libgcc_eh.a which is required by rustc for the gnu target. Rely on standard MSVC instead.
-  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_rtools;windows_amd64_mingw"
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_mingw"
+  # osx_amd64 and windows_arm64 are opt-in on the v2.0 matrix.
+  opt_in_platforms: "osx_amd64;windows_arm64"
 
 repo:
   github: chitralverma/duckdb-opendal
-  ref: 6536e4d6e13bd09edee1b349fd30f775b074046d
+  ref: abd5f7eeeefab211ef8cb5ea20308f6d5a33585d
 
 docs:
   hello_world: |
-    -- Install and load the extension
-    INSTALL opendal FROM community;
-    LOAD opendal;
+    -- Query a public file over HTTPS. No secret needed.
+    SELECT count(*) AS trips, avg(trip_distance) AS avg_miles
+    FROM 'https://blobs.duckdb.org/data/taxi_2019_04.parquet';
 
-    -- Create a secret for local filesystem access
-    CREATE SECRET my_fs (TYPE fs, SCOPE 'fs://', config MAP{'root': '.'});
+    -- Write a partitioned dataset to in-process memory storage.
+    COPY (SELECT range AS id, range % 3 AS region FROM range(100000))
+    TO 'memory:///sales' (FORMAT parquet, PARTITION_BY region);
 
-    -- Write a Parquet file through OpenDAL
-    COPY (SELECT range AS id, range * 2 AS doubled FROM range(100))
-    TO 'fs:///output/data.parquet' (FORMAT parquet);
+    -- Glob and query it.
+    SELECT region, count(*) AS orders
+    FROM read_parquet('memory:///sales/**/*.parquet')
+    GROUP BY region;
 
-    -- Read it back
-    SELECT count(*), sum(doubled) FROM read_parquet('fs:///output/data.parquet');
+    -- List, measure and copy files from SQL.
+    FROM opendal_ls('memory:///sales/', recursive := true);
+    FROM opendal_du('memory:///sales/');
+    FROM opendal_copy('memory:///sales/', 'memory:///backup/sales/');
 
-    -- List files
-    SELECT * FROM opendal_ls('fs:///output/');
-
-    -- Stat a file
-    SELECT name, metadata.content_length FROM opendal_stat('fs:///output/data.parquet');
+    -- Show the services in this build.
+    FROM opendal_schemes();
   extended_description: |
-    The `opendal` extension integrates [Apache OpenDAL](https://opendal.apache.org/)
-    into DuckDB as a virtual filesystem, enabling transparent read and write access
-    to multiple storage services through a unified SQL interface.
+    Access [supported services](https://github.com/chitralverma/duckdb-opendal/blob/v0.3.0/docs/services/README.md) with plain SQL alongside
+    DuckDB's [core extensions](https://github.com/chitralverma/duckdb-opendal/blob/v0.3.0/docs/coexistence.md), and add a scoped secret when
+    needed. Use
+    [observability](https://github.com/chitralverma/duckdb-opendal/blob/v0.3.0/docs/observability.md) to inspect operations, requests, errors
+    and retries in `opendal_metrics()`, the query profiler and DuckDB logs. Tune
+    concurrency, chunk sizes, retries, timeouts, hedged requests and
+    [caching](https://github.com/chitralverma/duckdb-opendal/blob/v0.3.0/docs/caching.md) globally or per secret with the
+    [configuration guide](https://github.com/chitralverma/duckdb-opendal/blob/v0.3.0/docs/configuration.md).
 
-    ### Supported Storage Services
+    #### Use your own storage
 
-    - **`fs://`** / **`file://`** — Local filesystem
-    - **`s3://`** — Amazon S3 and S3-compatible stores (MinIO, R2, etc.)
-    - **`gcs://`** — Google Cloud Storage
-    - **`azblob://`**, **`azdls://`**, **`azfile://`** — Azure Blob Storage, Data Lake Gen2, Files
-    - **`http://`** / **`https://`** — HTTP servers (read-only)
-    - **`memory://`** — In-memory storage (useful for testing)
-
-    ### Key Features
-
-    - **Read & write** Parquet, CSV, and JSON files through any supported service
-    - **Glob patterns** work transparently (`read_parquet('s3://bucket/**/*.parquet')`)
-    - **Table functions** for storage operations:
-      - `opendal_stat()` — file metadata
-      - `opendal_ls()` — directory listing with optional recursion
-      - `opendal_glob()` — pattern-based file discovery
-      - `opendal_du()` — disk usage summaries
-      - `opendal_copy()` — cross-service and same-service file copy
-    - **Scoped secrets** with per-service configuration via DuckDB's secret manager
-    - **Configurable layers** — retry, timeout, I/O concurrency, and caching
-      (in-memory via foyer, optional on-disk tier)
-    - **Global settings** for default I/O, retry, timeout, and cache configuration
-    - **Coexistence** with other filesystem extensions such as `httpfs` via the
-      `opendal_override_schemes` setting
-    - **DuckDB FileSystem logging** integration for structured I/O tracing
-
-    ### Configuration Example
+    Create a scoped secret for each bucket, container or prefix, then query or copy
+    across services with plain SQL. Each secret can also tune concurrency, retries,
+    timeouts, hedging and caching:
 
     ```sql
-    CREATE SECRET warehouse (
+    CREATE SECRET lake (
         TYPE s3,
-        SCOPE 's3://warehouse',
-        config MAP{
-            'access_key_id': '...',
-            'secret_access_key': '...',
-            'region': 'us-east-1',
-            'endpoint': 'http://localhost:9000'
-        },
-        io_config MAP{'read.concurrent': '4', 'write.chunk_size': '8 MiB'},
-        retry_config MAP{'max_times': '5', 'jitter': 'true'},
-        cache_config MAP{'memory_size': '256 MiB'}
+        SCOPE 's3://my-bucket',
+        config MAP{'region': 'us-east-1', 'access_key_id': '...', 'secret_access_key': '...'},
+        io_config MAP{'read.concurrent': '8', 'read.chunk_size': '16 MiB'},
+        retry_config MAP{'max_times': '5'},
+        cache_config MAP{'memory_size': '1 GiB', 'disk_path': '/tmp/duckdb-opendal-cache', 'disk_size': '20 GiB'}
     );
 
-    SELECT * FROM read_parquet('s3://warehouse/data/*.parquet');
+    CREATE SECRET archive (
+        TYPE azblob,
+        SCOPE 'azblob://archive',
+        config MAP{
+            'endpoint': 'https://myaccount.blob.core.windows.net',
+            'account_name': 'myaccount',
+            'account_key': '...'
+        }
+    );
+
+    -- Filter Parquet files on S3 and write the result to Azure Blob Storage.
+    COPY (FROM read_parquet('s3://my-bucket/events/**/*.parquet') WHERE year = 2026)
+    TO 'azblob://archive/events_2026.parquet';
+
+    -- Copy files between clouds without scanning them into SQL.
+    FROM opendal_copy('s3://my-bucket/events/', 'azblob://archive/events/');
     ```
 
-    For full documentation, see the
-    [project repository](https://github.com/chitralverma/duckdb-opendal).
+    Check which secret and options apply to a URL with `opendal_info`, or inspect
+    HTTP request counts and durations with `opendal_metrics()`:
+
+    ```sql
+    SELECT usable, secret_name, sections, message
+    FROM opendal_info('s3://my-bucket/events/');
+
+    SELECT scheme, authority, service_operation, http_method, count, round(sum, 3) AS seconds
+    FROM opendal_metrics()
+    WHERE metric = 'http_request_duration_seconds'
+    ORDER BY seconds DESC;
+    ```
+
+    #### Services
+
+    See the [service guides](https://github.com/chitralverma/duckdb-opendal/blob/v0.3.0/docs/services/README.md) for the supported services,
+    URL formats and working `CREATE SECRET` examples. Run `FROM opendal_schemes();`
+    to list the schemes compiled into your build.
+
+    #### Features
+
+    - **One interface across services.** Use `scheme://authority/path` URLs with
+      DuckDB readers, writers, globs, Hive partitioning and `COPY` wherever the
+      service supports them.
+    - **Table functions for storage.** List (`opendal_ls`), inspect metadata
+      (`opendal_stat`), measure size (`opendal_du`) and copy files across services
+      (`opendal_copy`) with one Linux-like path rule. See
+      [table functions](https://github.com/chitralverma/duckdb-opendal/blob/v0.3.0/docs/table-functions.md).
+    - **Scoped secrets.** Set credentials and options per bucket, container or
+      prefix. The most specific `SCOPE` wins, and `duckdb_secrets()` hides `config`
+      values as `redacted`, except `root`.
+    - **Parallel remote I/O and caching.** Run remote reads and multipart writes in
+      parallel chunks (`io_config`), and cache byte ranges in memory and on local
+      disk tied to the file's version, ETag, or modification time and size
+      (`cache_config`). See [caching](https://github.com/chitralverma/duckdb-opendal/blob/v0.3.0/docs/caching.md).
+    - **Retries, timeouts and hedged requests.** Remote calls retry transient
+      failures with backoff and enforce timeouts by default. Turn on `hedge_config`
+      to send a slow `stat` or `read` again and take the first answer. See
+      [configuration](https://github.com/chitralverma/duckdb-opendal/blob/v0.3.0/docs/configuration.md).
+    - **Observability.** Query request counts and durations with `opendal_metrics()`,
+      read per-query HTTP totals in `EXPLAIN ANALYZE` and DuckDB's query profiler,
+      log each request and retry in DuckDB's `HTTP` and `OpenDAL` logs, and check
+      URL resolution with `opendal_info`. See [observability](https://github.com/chitralverma/duckdb-opendal/blob/v0.3.0/docs/observability.md).
+    - **Coexistence with `httpfs` and `azure`.** Load `httpfs` and `azure` before
+      `opendal`, and control shared schemes such as `s3://` with
+      `opendal_override_schemes`. See [coexistence](https://github.com/chitralverma/duckdb-opendal/blob/v0.3.0/docs/coexistence.md).
+
+    #### Documentation
+
+    User guides live in [docs/](https://github.com/chitralverma/duckdb-opendal/blob/v0.3.0/docs/README.md):
+
+    - [Services](https://github.com/chitralverma/duckdb-opendal/blob/v0.3.0/docs/services/README.md): supported schemes, URL formats and
+      `CREATE SECRET` examples.
+    - [Configuration](https://github.com/chitralverma/duckdb-opendal/blob/v0.3.0/docs/configuration.md): secrets, scopes, global defaults,
+      concurrency, retries, timeouts and hedging.
+    - [Caching](https://github.com/chitralverma/duckdb-opendal/blob/v0.3.0/docs/caching.md): in-memory and on-disk read caching.
+    - [Table functions](https://github.com/chitralverma/duckdb-opendal/blob/v0.3.0/docs/table-functions.md): `opendal_ls`, `opendal_stat`,
+      `opendal_du`, `opendal_copy`, `opendal_info`, `opendal_schemes`,
+      `opendal_metrics` and `opendal_version()`.
+    - [Coexistence](https://github.com/chitralverma/duckdb-opendal/blob/v0.3.0/docs/coexistence.md): using `opendal` alongside `httpfs`,
+      `azure` and DuckDB core.
+    - [Observability](https://github.com/chitralverma/duckdb-opendal/blob/v0.3.0/docs/observability.md): `opendal_metrics()`, per-query
+      profiler stats, and `HTTP` and `OpenDAL` logs.
+
+    #### Licence
+
+    `opendal` is licensed under the MIT License. The
+    [third-party notices](https://github.com/chitralverma/duckdb-opendal/releases/download/v0.3.0/THIRD_PARTY_NOTICES.txt)
+    file on the `v0.3.0` GitHub release lists the licences and copyright
+    notices of every statically linked third-party component.
