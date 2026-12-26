@@ -35,7 +35,7 @@ docs:
       (2, '東京国際空港で限定のお土産を買った。'),
       (3, '関西の空港から東京へ飛んだ。')
     ) AS v(id, body);
-    PRAGMA create_fts_index('docs', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0);
+    PRAGMA create_fts_index('docs', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0, strip_accents = 0);
     SELECT id, body, score
     FROM (
       SELECT id, body, fts_main_docs.match_bm25(id, array_to_string([t.surface FOR t IN lindera_tokenize('東京 限定')], ' ')) AS score
