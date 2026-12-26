@@ -1,0 +1,67 @@
+extension:
+  name: agent_trace
+  description: Continuously tail, normalize (ATIF-v1.8), sync coding-agent trajectories into Lance, and inspect them with a built-in Harbor & Lance web viewer
+  version: 0.1.0
+  language: C++ & Rust
+  build: cmake
+  license: MIT
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64;windows_amd64_mingw;osx_amd64"
+  requires_toolchains: rust
+  maintainers:
+    - dentiny
+
+repo:
+  github: dentiny/duck_agent_trace
+  ref: 01618eaa07c80863a303f6a76b9196c210e20cc9
+
+docs:
+  hello_world: |
+    INSTALL agent_trace FROM community;
+    LOAD agent_trace;
+
+    ATTACH 'trace_state.duckdb' AS state_db;
+
+    -- Register a subscription for local coding-agent JSONL logs (directory or single file)
+    SELECT * FROM agent_trace_subscribe(
+      state_catalog := 'state_db',
+      name := 'local_claude',
+      source := {'filepath': '~/.claude/projects', 'harness': 'claude-code'},
+      lance := {'uri': '/tmp/agent_traces.lance', 'max_steps_per_segment': 100, 'compact_min_fragments': 8},
+      poll_interval_ms := 30000
+    );
+
+    -- Run a one-shot incremental sync or start the continuous background worker
+    SELECT * FROM agent_trace_sync_once(state_catalog := 'state_db', subscription := 'local_claude');
+    SELECT * FROM agent_trace_start(state_catalog := 'state_db', initial_sync := true);
+
+    -- Launch the built-in Harbor ATIF trajectory viewer + Lance storage viewer
+    SELECT * FROM agent_trace_ui_start(state_catalog := 'state_db', port := 4215);
+
+  extended_description: |
+    `agent_trace` collects, normalizes, and incrementally syncs coding-agent
+    trajectories from harnesses such as Claude Code, Codex, Cursor, and
+    Antigravity into append-only Lance datasets formatted as validated
+    **ATIF-v1.8** trajectory segments.
+
+    Key capabilities:
+    - **Incremental tailing & resumable cursors**: Tracks generation-aware byte
+      watermarks (`file_watermarks`) and per-session segment cursors
+      (`session_cursors`) in a `duck_schema`-versioned DuckDB state catalog,
+      supporting both directory discovery and single `.jsonl` session files.
+    - **Background polling worker**: `agent_trace_start` / `agent_trace_status`
+      / `agent_trace_stop` continuously sync registered subscriptions on their
+      own `poll_interval_ms` schedules and reload subscription changes
+      dynamically.
+    - **Cloud object storage & compaction**: Resolves ephemeral S3, R2, GCS,
+      and Azure credentials from DuckDB's `SecretManager` without persisting
+      secrets to SQL tables, with on-demand (`agent_trace_compact`) and
+      threshold-based auto-compaction.
+    - **Built-in Harbor + Lance web UI**: `agent_trace_ui_start` /
+      `agent_trace_ui_status` / `agent_trace_ui_stop` serve a self-contained
+      HTTP viewer combining a Harbor-style Sessions catalog and stitched
+      ATIF-v1.8 trajectory viewer with a Lance storage inspector (versions,
+      time-travel, Arrow schema, fragments, paginated rows, and auto-detected
+      ATIF cell previews).
+
+    See the [README](https://github.com/dentiny/duck_agent_trace) for the full
+    SQL reference, architecture diagram, and UI screenshots.
