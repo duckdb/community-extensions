@@ -1,18 +1,18 @@
 extension:
   name: oxedi
   description: Read X12 EDI 835 remittance and 837P claim files as tables, losslessly, and write tables back into an 835
-  version: 0.4.0
+  version: 0.4.1
   language: Rust
   build: cargo
   license: MIT
-  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;linux_amd64_musl;linux_arm64_musl;windows_amd64_rtools"
+  excluded_platforms: "wasm_mvp;wasm_threads;linux_amd64_musl;linux_arm64_musl;windows_amd64_rtools"
   requires_toolchains: "rust;python3"
   maintainers:
     - javillegasna
 
 repo:
   github: javillegasna/oxedi
-  ref: fe691bef3573dd650acabb4fbe1f52a85a33f47a
+  ref: 7a1929a0013df9f803d459cd281aa1ed9aa70bee
 
 docs:
   extended_description: |
