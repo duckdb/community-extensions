@@ -1,7 +1,7 @@
 extension:
   name: astro
   description: Astronomical calculations + FITS file I/O - coordinate transforms, photometry, cosmology, dust extinction, sidereal time
-  version: 1.4.1
+  version: 2.0.0
   language: C++
   build: cmake
   license: MIT
@@ -10,7 +10,7 @@ extension:
 
 repo:
   github: synapticore-io/astro-duck
-  ref: a9f49d72ff4fd4c56a4ae0927172c15b204b910b
+  ref: 185182084d84d871b2388bb914b3f52068b68938
 
 docs:
   hello_world: |
