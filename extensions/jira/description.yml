@@ -1,0 +1,66 @@
+extension:
+  name: jira
+  version: 2026.12.28
+  description: Jira Cloud as a SQL catalog -- issues with custom fields as columns, projects, boards, sprints, statuses, comments, worklogs, links and the history of changes; filters run in Jira where that cannot lose rows; INSERT, UPDATE and DELETE sent at COMMIT, read-only by default
+  language: C++
+  build: cmake
+  license: BSL 1.1
+  # wasm: the HTTP library (datazoo-http) has no Emscripten build.
+  # mingw: vcpkg's OpenSSL port is fragile there; sibling extensions skip it.
+  # osx_amd64: community-extensions no longer builds Intel macOS.
+  excluded_platforms: "osx_amd64;windows_amd64_mingw;wasm_mvp;wasm_eh;wasm_threads"
+  # the Makefile asks Python how many compilations fit into the memory; without it, two at a time
+  requires_toolchains: "python3"
+  maintainers:
+    - jrosskopf
+    - sipemu
+
+repo:
+  github: DataZooDE/duckdb-jira
+  # The commit of the tag v2026.12.28.
+  ref: c6882b59075af6e6e35683f094d9508e2b1c6a38
+  # ref builds against DuckDB 2.0 and variegata against v1.5.6; one commit serves both lines (duckdb-compat).
+  # No andium key: DuckDB 1.4.x is not supported.
+  variegata: c6882b59075af6e6e35683f094d9508e2b1c6a38
+
+docs:
+  hello_world: |
+    -- An API token of your Atlassian account (https://id.atlassian.com/manage-profile/security/api-tokens), in the
+    -- environment variable JIRA_TOKEN; getenv is a function of the DuckDB CLI.
+    CREATE SECRET acme (TYPE jira, SITE 'acme.atlassian.net', EMAIL 'you@example.com', API_TOKEN getenv('JIRA_TOKEN'));
+    ATTACH 'acme.atlassian.net' AS j (TYPE jira, PROJECTS ['DEV', 'SUP']);
+
+    -- The oldest open support issues. The filters are sent to Jira.
+    SELECT key, summary, status.name AS status, assignee.name AS assignee
+    FROM j.issues
+    WHERE project.key = 'SUP' AND status.category <> 'done'
+    ORDER BY created
+    LIMIT 5;
+  extended_description: |
+    The extension attaches a Jira Cloud site as a DuckDB catalog. Each field of the site is a column of `issues`, custom
+    fields under their labels. A filter is sent to Jira only where Jira is sure to return every row that DuckDB would
+    keep, and DuckDB checks every row again; `EXPLAIN` shows the JQL. Large results are read in parallel streams, and the
+    extension backs off when Jira throttles.
+
+    Tables: `issues`, `projects`, `users`, `versions`, `components`, `boards`, `sprints`, `comments`, `worklogs`,
+    `changelog`, `statuses`, `links`, `attachments`, `uploads`.
+
+    Functions: `jira_login` (sign in with a browser), `jira_ping`, `jira_query` (your own JQL), `jira_approximate_count`,
+    `jira_describe`, `jira_refresh_metadata`, `jira_last_commit`, `jira_request` (the rest of the REST API), `jira_sync`,
+    `jira_adf_text`, `jira_conversion_failures`, `jira_version`, and `jira_attachment_content` (the files of issues).
+
+    Writing: `INSERT`, `UPDATE` and `DELETE` of issues, and `INSERT` of comments, worklogs, links and files, sent at
+    `COMMIT`. An `ATTACH` is read-only until it says `READ_ONLY false`; deleting needs `ALLOW_DELETE true` too. Jira has
+    no rollback:
+    `jira_last_commit()` says what became of each change.
+
+    `jira_sync` keeps a copy of issues, comments, worklogs, changelog or links up to date in a table of your own database:
+    it reads what changed, removes what was deleted, and stops before a mass deletion.
+
+    Logins: an API token, a user signed in with a browser, or a service account. The last is tested against a simulated
+    Atlassian, not yet a real one.
+
+    Limits of this version: Jira Cloud only, not Server or Data Center.
+    Built for DuckDB 2.0.1 and 1.5.6.
+
+    Documentation: https://github.com/DataZooDE/duckdb-jira
