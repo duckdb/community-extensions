@@ -1,6 +1,6 @@
 extension:
   name: x12_scanner
-  description: Stream X12 EDI files into SQL rows with envelope validation
+  description: Stream X12 EDI into SQL with SIMD-accelerated parsing and envelope validation
   version: 0.0.20
   language: C++
   build: cmake
@@ -31,9 +31,10 @@ docs:
       'BAK*00*AC*PO-90412*20260315~' ||
       'PO1*1*12*EA*24.50**VP*SKU-4410~' ||
       'PID*F****CORDLESS DRILL 18V KIT~' ||
-      'ACK*IA*12*EA~' ||
+      'ACK*IA*8*EA~' ||
+      'ACK*IB*4*EA*068*20260325~' ||
       'CTT*1~' ||
-      'SE*7*0001~' ||
+      'SE*8*0001~' ||
       'GE*1*14~' ||
       'IEA*1*000004201~'
     )) AS u(s);
@@ -42,8 +43,13 @@ docs:
         loop_index AS line_number,
         any_value(x12.pair_any(elements, 6, ['UP', 'VP', 'VN'])) FILTER (WHERE tag = 'PO1') AS sku,
         any_value(x12.num(elements[4]))                          FILTER (WHERE tag = 'PO1') AS unit_price,
-        any_value(elements[1])                                   FILTER (WHERE tag = 'ACK') AS ack_status,
-        any_value(x12.num(elements[2]))                          FILTER (WHERE tag = 'ACK') AS qty_acked
+        count(*) FILTER (WHERE tag = 'ACK') AS ack_count,
+        list(struct_pack(status := elements[1],
+                         quantity := x12.num(elements[2]),
+                         uom := elements[3],
+                         date_qualifier := elements[4],
+                         ack_date := x12.dt(elements[5]))
+             ORDER BY segment_index) FILTER (WHERE tag = 'ACK') AS acknowledgements
     FROM x12.loops((SELECT * FROM ack_855), 'PO1')
     GROUP BY loop_index
     ORDER BY loop_index;
@@ -53,6 +59,8 @@ docs:
     The segment reader works across X12 transaction sets, including purchase orders (850), invoices (810), purchase order acknowledgements (855), ship notices (856), claims (837), and remittances (835).
 
     ### Query a purchase order acknowledgement
+
+    A single PO1 line can have several ACKs. The inline example above shows eight units accepted and four backordered. The ordered list keeps each status with its quantity, unit and qualified date. Only sum additive quantities in the same unit, since totals across statuses can include backorders.
 
     Run this from the project checkout. `PRAGMA x12_macros` enables the embedded `x12` macro schema so `x12.loops` groups each `PO1`/`ACK` line loop, `x12.pair_any` resolves product IDs regardless of pair ordering, and `x12.num` / `x12.dt` decode X12 numbers and dates.
 
@@ -66,9 +74,13 @@ docs:
         transaction_control,
         loop_index AS line_number,
         any_value(x12.pair_any(elements, 6, ['UP', 'VP', 'VN'])) FILTER (WHERE tag = 'PO1') AS sku,
-        any_value(elements[1])                                   FILTER (WHERE tag = 'ACK') AS ack_status,
-        any_value(x12.num(elements[2]))                          FILTER (WHERE tag = 'ACK') AS acknowledged_quantity,
-        any_value(x12.dt(elements[5]))                           FILTER (WHERE tag = 'ACK') AS estimated_ship_date
+        count(*) FILTER (WHERE tag = 'ACK') AS ack_count,
+        list(struct_pack(status := elements[1],
+                         quantity := x12.num(elements[2]),
+                         uom := elements[3],
+                         date_qualifier := elements[4],
+                         ack_date := x12.dt(elements[5]))
+             ORDER BY segment_index) FILTER (WHERE tag = 'ACK') AS acknowledgements
     FROM x12.loops((SELECT * FROM ack_raw), 'PO1')
     WHERE transaction_type = '855'
     GROUP BY filename, interchange_index, group_index, transaction_index, transaction_control, line_number
