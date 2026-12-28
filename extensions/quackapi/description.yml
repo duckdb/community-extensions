@@ -16,7 +16,7 @@ extension:
     FastAPI-class HTTP framework inside DuckDB — CREATE ROUTE turns SQL into
     typed, validated endpoints; one process is DB + HTTP (+ PDF/renderer via
     companion extensions).
-  version: 0.2.2
+  version: 0.3.0
   language: C++
   build: cmake
   license: MIT
@@ -30,7 +30,7 @@ extension:
 repo:
   github: asubbarao/quackapi
   # Pin to the packaging commit SHA (set by release engineer; never a branch).
-  ref: 88f7ec915dc424b4637706e0cbfaaf7724f5f07f
+  ref: a5da62e6d1daafc2d6bcbd22c5e7d60d4c2d8743
   # Preserve the community registry's pre-2.0 compatibility build.
   variegata: 9da900bcaa1da48b64dbcab5cc3470c849b851a0
 
@@ -119,20 +119,25 @@ docs:
 
     ## Other DDL / functions
 
-    - **Auth:** `CREATE AUTH … AS API_KEY | JWT (SECRET … [, ALGORITHM HS256])`,
-      `REQUIRE` on routes, `quackapi_add_api_key`, `quackapi_auths`, claims as
+    - **Auth:** `CREATE AUTH … AS API_KEY | JWT …` with a shared secret (HS256) or an
+      identity provider's tokens (RS256, ES256), and browser sign-in through OpenID
+      Connect. `REQUIRE` on routes, groups, streams and WebSockets,
+      `quackapi_add_api_key`, `quackapi_auths`, claims as
       `$claims_*`. JWT verify is self-contained (DuckDB-bundled mbedtls +
       `json_*` claims) — does not depend on community `crypto` (that extension
       is hash/HMAC only, not JWT parse/exp/nbf/claims).
     - **Groups:** `CREATE GROUP … WITH (prefix=…, auth=…, tags=…)` — path prefix
       + auth inheritance (`quackapi_groups()`).
-    - **Table API:** `CREATE API FOR TABLE t [AT '/path'] [KEY 'id']` → GET list
-      + GET by key only, with validated limit/offset and key ordering.
+    - **Table API:** `CREATE API FOR TABLE t [AT '/path'] [KEY 'id']` → list and get
+      with filters, sorting and paging; `WRITABLE` adds create, replace, update and delete.
+    - **GraphQL and MCP:** GraphQL over tables with related rows, filters and paging, and
+      routes as MCP tools. Row and masking policies apply to both.
+    - **Answers:** `CACHE` with ETags, `PAGINATE BY`, `CREATE STATIC` folders and
+      `CREATE HOOK … ON START | ON STOP`.
     - **Queue:** `CREATE QUEUE`, `quackapi_enqueue/dequeue/ack/nack`, table
       `quackapi_jobs` (broker-less; compose `cronjob` for workers).
     - **Streams:** `CREATE STREAM … GET '/path' AS <select>` polls SQL as SSE.
-      `CREATE STREAM … WS` supports WebSocket push or replies per `$message`;
-      WebSockets do not apply REST auth/middleware.
+      `CREATE STREAM … WS` supports WebSocket push or replies per `$message`.
     - **Policies:** `CREATE ROW ACCESS POLICY` / `CREATE MASKING POLICY` +
       `ALTER TABLE` bind; `quackapi_policies()`.
     - **Inspect:** `quackapi_routes()` (including schedule and route upload limit),
@@ -166,13 +171,13 @@ docs:
     - Uploads default to 8 MiB. Server `max_request_bytes` sets the hard ceiling
       (maximum 1 GiB); route `WITH (max_request_bytes = …)` opts into a larger
       upload within it. Raising only the server ceiling leaves routes at 8 MiB.
-    - JWT is **HS256 only** (no RS256/OIDC); table API is read-only list/get
-      with validated pagination and key ordering.
+    - No HTTPS in the server: put Caddy or nginx in front. No SAML.
     - `cancel_on_disconnect := true` opts into route-query/plain-HTTP POST
       cancellation. HTTPS remains backend-limited; remote jobs need their own
       cancellation APIs. POST waits for a complete upstream response.
-    - Route registry is instance-scoped (re-run DDL after reopen); queue jobs
-      persist in `quackapi_jobs`.
+    - Routes live in memory unless saved: `quackapi_save()` keeps them in the database
+      file and `quackapi_serve(…, restore := true)` brings them back. Queue jobs persist
+      in `quackapi_jobs`.
 
     Full reference: https://github.com/asubbarao/quackapi  
     Migration notes: https://github.com/asubbarao/quackapi/blob/main/docs/MIGRATION.md
