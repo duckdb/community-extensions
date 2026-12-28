@@ -1,7 +1,7 @@
 extension:
   name: sitting_duck
   description: Parse and analyze source code ASTs from 29 programming languages with tree-sitter grammars, pattern matching, and structural search
-  version: 1.23.2
+  version: 1.27.0
   language: C++
   build: cmake
   license: Apache-2.0
@@ -9,17 +9,18 @@ extension:
     - teaguesterling
 repo:
   github: teaguesterling/sitting_duck
-  # v1.23.2 (tag commit cf0735d). Same DuckDB submodule pin as v1.22.0 (8d78114).
+  # v1.27.0 (tag commit de49467). Same DuckDB submodule pin as v1.23.2 (8d78114).
   #
-  #   ref, ref_next -> v1.23.2, for the 2.0 line
+  #   ref, ref_next -> v1.27.0, for the 2.0 line
   #   variegata     -> held at v1.17.0, unchanged, so DuckDB v1.5.6 keeps the
   #                    artifact it has today
   #
-  # Notes: https://github.com/teaguesterling/sitting_duck/releases/tag/v1.23.2
+  # Notes: https://github.com/teaguesterling/sitting_duck/releases/tag/v1.27.0
+  # v1.26.0 was tagged but not released; the v1.27.0 notes cover it.
   #
-  ref: cf0735d677fed618dc4a86a4600518aac662103c
+  ref: de49467ebe0bdf40d1443ab81805cc54aa70ee62
   variegata: cee95ef6eeb33aa6c25527769d3ebf97898aa994
-  ref_next: cf0735d677fed618dc4a86a4600518aac662103c
+  ref_next: de49467ebe0bdf40d1443ab81805cc54aa70ee62
 docs:
   hello_world: |
     -- Parse Python code and find function definitions
