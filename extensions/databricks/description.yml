@@ -1,7 +1,7 @@
 extension:
   name: databricks
   description: Read and write Databricks tables directly from DuckDB.
-  version: 0.2.0
+  version: 0.2.1
   language: C++
   build: cmake
   license: MIT
@@ -13,7 +13,7 @@ extension:
 
 repo:
   github: altertable-ai/duckdb-databricks
-  ref: b099492c4381dddf32358f34bc1dcbbbd78de393
+  ref: 6b287ac3cfc47536ddf53446dcebc6a1ffadeb56
   variegata: 272162459a35364c0cb5639b2bc035bb8591d826
 
 docs:
