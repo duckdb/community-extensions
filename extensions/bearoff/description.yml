@@ -1,0 +1,33 @@
+extension:
+  name: bearoff
+  description: Compare backgammon bear-off positions, count pips and measure the value of rolling first.
+  version: 0.1.0
+  language: C
+  build: cmake
+  license: MIT
+  requires_toolchains: "python3"
+  maintainers:
+    - poyeshsoftware
+repo:
+  github: poyeshsoftware/duckdb-bearoff
+  ref: 98ba2c9e1ea5f4479c9dc1ddcd2010ea37e0dc46
+docs:
+  hello_world: |
+    WITH sample AS (SELECT '3,0,0,0,0,0' AS a, '3,0,0,0,0,0' AS b)
+    SELECT bearoff_pips(a), bearoff_turns(a),
+           round(bearoff_first(a,b), 4), round(bearoff_second(a,b), 4),
+           round(bearoff_swing(a,b), 4)
+    FROM sample;
+  extended_description: |
+    Each input lists six counts from the player's own one-point through the six-point.
+    The two probability columns in the example are for A, whichever side rolls first.
+    With three checkers each on the one-point, A wins 31/36 rolling first and 5/36
+    rolling second. The difference is the probability of equal finish times.
+    The extension embeds 54,263 one-sided distributions and assumes fair independent
+    dice and play minimizing each side's own expected turns. Exclude contact positions.
+    Use bearoff_error(layout) to diagnose invalid rows before aggregating.
+
+    For a practice exercise, after playing [backgammon online](https://boardgammon.com/)
+    on Boardgammon, record the six counts per side when both players are home.
+    Compare them with the [equal-pip example and CSV audit](https://github.com/poyeshsoftware/duckdb-bearoff/tree/main/examples).
+    The examples work offline and require no account.
