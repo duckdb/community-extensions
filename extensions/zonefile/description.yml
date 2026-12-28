@@ -1,0 +1,53 @@
+extension:
+  name: zonefile
+  description: Read DNS zone files as tables and find what is wrong in them, from a missing dot to broken SPF, DKIM and DMARC records
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  requires_toolchains: "python3"
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads"
+  maintainers:
+    - arabyhost
+
+repo:
+  github: arabyhost/duckdb-zonefile
+  ref: aa7189862f699f701e9bad2807ad1f2bc4c77a97
+
+docs:
+  hello_world: |
+    -- What will not work in this zone?
+    SELECT p.* FROM (SELECT unnest(zone_problems(E'www CNAME example.com\n@ TXT "v=spf1 mx +all"', 'example.com')) AS p);
+    -- 1 | error | The dot at the end is missing, so DNS reads example.com.example.com.
+    -- 2 | error | “+all” lets every server in the world send mail as example.com. End with ~all or -all.
+  extended_description: |
+    Every DNS provider can export a domain as a zone file, and BIND, NSD, Knot, PowerDNS and cPanel keep them on disk. This extension
+    reads them as tables, however many there are.
+
+    | Function | Gives |
+    |---|---|
+    | `zone_records(text [, origin])` | a list of `STRUCT(name, ttl, type, data, line)`, with complete names |
+    | `zone_problems(text [, origin])` | a list of `STRUCT(line, level, message)`, with the levels `error`, `warning` and `note` |
+
+    Which domains still point to the old server?
+
+    ```sql
+    SELECT filename, r.name
+    FROM read_text('zones/*.db'), unnest(zone_records(content)) t(r)
+    WHERE r.type = 'A' AND r.data = '203.0.113.10';
+    ```
+
+    What has to be repaired, in all of them?
+
+    ```sql
+    SELECT filename, p.*
+    FROM read_text('zones/*.db'), unnest(zone_problems(content)) t(p)
+    ORDER BY filename, p.line;
+    ```
+
+    `zone_problems` knows names without their last dot, CNAME records beside others, MX and NS records that point to an alias, wrong
+    addresses, missing quotation marks, SPF records that need too many lookups, damaged DKIM keys, and DMARC records by the standard
+    of 2026 (RFC 9989). For a single file, the same checks run in the browser, on the
+    [DNS zone file checker](https://arabyhost.com/en/tools/zone-file-checker/), which also repairs what it can.
+
+    The text is all it looks at: no DNS server is asked. The extension uses the stable C API.
