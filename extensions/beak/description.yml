@@ -1,0 +1,31 @@
+extension:
+  name: beak
+  description: Ask questions about your DuckDB tables and inspect the SQL Beak builds with Jev
+  version: "0.1.0"
+  language: C++
+  build: cmake
+  license: MIT
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_mingw"
+  maintainers:
+    - arslnb
+repo:
+  github: "arslnb/beak-duckdb"
+  ref: "d364171342756088cca59d3cd5e9b9b148eed64b"
+docs:
+  hello_world: |
+    CREATE TEMP TABLE observations(site VARCHAR, reading DOUBLE);
+    INSERT INTO observations VALUES ('A', 2), ('B', 5);
+    SELECT beak_schema();
+  extended_description: |
+    Inspect the active schema offline with beak_schema(). No API key is needed.
+    To ask a question, set TYPESAFE_API_KEY before starting DuckDB. Jev chooses
+    from the available fields and operations. Beak builds a SELECT locally.
+    Use SELECT beak_plan('Average reading per site') to inspect the plan,
+    beak_sql to get the SQL or FROM beak_ask('Average reading per site') to run it.
+    If Beak needs clarification, pass a JSON object of choices as the second argument.
+    Each call plans again and can make several paid requests to Jev. For beak_ask
+    this can happen at bind time, even during PREPARE or EXPLAIN.
+    Jev can receive your question, the date, schema metadata, relationships,
+    choices and candidate SQL including filter literals. Beak sends no data rows.
+    Review inferred joins and share only questions and schemas suitable for Jev.
+    See https://github.com/arslnb/beak-duckdb/blob/d364171342756088cca59d3cd5e9b9b148eed64b/NATIVE.md for scope and limits.
