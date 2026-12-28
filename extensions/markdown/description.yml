@@ -1,7 +1,7 @@
 extension:
   name: markdown
   description: Read, analyze, and write Markdown files with block-level document representation and inline element support
-  version: 1.12.0
+  version: 1.12.1
   language: C++
   build: cmake
   license: MIT
@@ -13,7 +13,7 @@ repo:
   # andium (DuckDB v1.4.5 track) intentionally left at its prior commit. As of
   # v1.9.9, ref is a DuckDB v2.0.0 tree; 1.10.0 keeps that submodule (d54cbbe3df).
   andium: c9e1a4d3b98a814c86295ecb2ed760be286242ba
-  ref: 74e4afa3118db80558ca77ebda8d0970077ebcfa
+  ref: d3c01ccdd5f90b33daf19df5af00086d57c53c50
   # variegata pins the v1.5.6 track. scripts/build.py sends a v1.5.6 build here when
   # present and to `ref` otherwise, and unlike ref_next it has no skip branch -- so
   # once `ref` is 2.0-only a v1.5.6 build would fail rather than be skipped. Advance
@@ -44,7 +44,7 @@ repo:
   # lines: the DuckDB-main canary's matrix job was cancelled 18s in, after emitting
   # its matrices, so its four build legs never ran. DuckDB main is therefore not
   # exercised for 1.10.0, as it was not for 1.9.9.
-  ref_next: 74e4afa3118db80558ca77ebda8d0970077ebcfa
+  ref_next: d3c01ccdd5f90b33daf19df5af00086d57c53c50
 docs:
   hello_world: |
     -- Load the extension
