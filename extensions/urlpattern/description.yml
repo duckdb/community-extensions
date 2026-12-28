@@ -1,7 +1,7 @@
 extension:
   name: urlpattern
   description: WHATWG URLPattern API for matching and extracting components from URLs using pattern syntax
-  version: 0.4.3
+  version: 0.4.4
   language: C++
   build: cmake
   license: MIT
@@ -21,10 +21,10 @@ repo:
   #                 without this key a v1.5.6 build silently falls back to `ref`.
   #   andium     -> the DuckDB v1.4.5 track (left where it was; v0.4.x targets v1.5+)
   #
-  # ref = v0.4.3, which fixes the v2.0 build. variegata = v0.4.2 DELIBERATELY: see below.
-  ref: 0e14b580454ea92ff0120bdbac9ab836c407bd1b
+  # ref = v0.4.4 (v0.4.3 fixed the v2.0 build). variegata = v0.4.2 DELIBERATELY: see below.
+  ref: 67b7be0369346685ae5729b5080bcdb2acca0346
   variegata: 0b7dae3e564ffdaeb90f36407c8ab97e56d1175b
-  ref_next: 0e14b580454ea92ff0120bdbac9ab836c407bd1b
+  ref_next: 67b7be0369346685ae5729b5080bcdb2acca0346
   andium: bc9864b9fad37bffe15f7499fc5b9021e970eaf8
   #
   # WHAT v0.4.3 FIXES. urlpattern_init, url_build and url_modify take NAMED arguments
