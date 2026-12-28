@@ -1,7 +1,7 @@
 extension:
   name: iban
   description: Validate IBANs and extract their bank and branch identifiers
-  version: 0.1.0
+  version: 0.1.1
   language: Rust
   build: cargo
   license: MIT
@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: ericqu/duckdb_iban
-  ref: 081160d928f5468ca79c056832cde439cd4f46fe
+  ref: 674bbaab57b9e48e2fe92cbd1d080778ce028848
 
 docs:
   hello_world: |
