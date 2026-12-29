@@ -1,0 +1,70 @@
+extension:
+  name: viaf
+  description: "Offline scholarly authority & metadata crosswalk for DuckDB: VIAF, ISNI, ROR (v2.0/v2.1 & v1.0), Crossref, DataCite CC0, Semantic Scholar (S2AG), OpenAlex, and OpenCitations dumps as typed tables, plus scholar_ids validators/normalizers. Zero external deps; not affiliated with upstream agencies."
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  maintainers:
+    - mgbilby
+  # Pure C++17 with no dependencies, so every platform of the default matrix is
+  # expected to build.
+
+repo:
+  github: mgbilby/duckdb-viaf
+  ref: 6da62c8fd743b5a787533270df676d32f9dc5b9e
+
+docs:
+  hello_world: |
+    -- 1. Authority & scholarly identifier scalars
+    SELECT viaf_normalize('https://viaf.org/viaf/50566653/rdf.xml'); -- 50566653
+    SELECT isni_valid('0000 0001 2103 2683');                        -- true
+    SELECT ror_normalize('https://ror.org/00PJDZA24/');              -- 00pjdza24
+    SELECT doi_normalize('https://doi.org/10.1000/XYZ123');          -- 10.1000/xyz123
+    SELECT issn_normalize('03178471');                               -- 0317-8471
+    SELECT arxiv_normalize('https://arxiv.org/abs/2401.12345V2');    -- 2401.12345v2
+    SELECT openalex_normalize('https://openalex.org/W2741809807');   -- W2741809807
+    SELECT openalex_abstract('{"world":[1],"Hello":[0]}');           -- Hello world
+
+    -- 2. Stream VIAF, ISNI, and ROR dumps (local, .gz/.zst, globs, or httpfs URLs)
+    SELECT viaf_id, name_type, source_count FROM viaf_clusters('viaf-clusters-xml.gz', max_records := 1000);
+    SELECT isni, entity_type, status FROM isni_records('isni-records.xml.gz', max_records := 1000);
+    SELECT ror_id, display_name, country_code FROM ror_orgs('v2.1-ror-data.json', max_records := 1000);
+
+    -- 3. Stream Crossref, DataCite, Semantic Scholar (S2AG), OpenAlex, and OpenCitations
+    SELECT doi, title, published_year, orcids, ror_ids FROM crossref_works('crossref.jsonl.gz', max_records := 1000);
+    SELECT doi, title, resource_type, related_dois FROM datacite_records('datacite.jsonl.gz', max_records := 1000);
+    SELECT corpus_id, doi, pmid, arxiv_id, citation_count FROM s2ag_papers('papers.jsonl.gz', max_records := 1000);
+    SELECT openalex_id, doi, cited_by_count, abstract FROM openalex_works('works.jsonl.gz', max_records := 1000);
+    SELECT oci, citing_doi, cited_doi, author_sc FROM opencitations_edges('index.csv.gz', max_records := 1000);
+
+  extended_description: |
+    Streaming, dependency-free C++17 DuckDB Community Extension unifying offline
+    readers and identifier normalizers for VIAF, ISO 27729 ISNI, ROR (Schema
+    v2.0/v2.1 & legacy v1.0), Crossref, DataCite CC0, Semantic Scholar (S2AG),
+    OpenAlex, and OpenCitations Index dumps. Complements `marc21` and `yorc`
+    with zero external dependencies and zero network calls.
+
+    ### Not affiliated with upstream agencies
+    `duckdb-viaf` is an independent open-source project making zero live API
+    requests. It is not affiliated with OCLC/VIAF, ISNI-IA, ROR, Crossref,
+    DataCite, Allen AI / Semantic Scholar, OurResearch / OpenAlex, or
+    OpenCitations.
+
+    ### Table functions (68 total functions; file readers support `max_records := N`, `.gz`/`.zst`, globs, `httpfs`)
+    - **VIAF:** `viaf_clusters`, `viaf_headings`, `viaf_sources`, `viaf_works`, `viaf_redirects`, `viaf_links` (+ `*_xml` twins except `viaf_links`)
+    - **ISNI:** `isni_records`, `isni_names`, `isni_sources`, `isni_creations` (+ `*_xml` twins)
+    - **ROR:** `ror_orgs`, `ror_names`, `ror_external_ids`, `ror_relationships`, `ror_locations`, `ror_domains` (+ `*_json` twins)
+    - **Crossref:** `crossref_works`, `crossref_authors` (+ `*_json` twins)
+    - **DataCite:** `datacite_records`, `datacite_creators` (+ `*_json` twins)
+    - **Semantic Scholar:** `s2ag_papers`, `s2ag_papers_json`
+    - **OpenAlex:** `openalex_works`, `openalex_works_json`
+    - **OpenCitations:** `opencitations_edges`
+
+    ### Scalars (24 total)
+    - `viaf_valid`, `viaf_normalize`, `viaf_uri`, `viaf_match_key`
+    - `isni_valid`, `isni_normalize`, `isni_uri`
+    - `ror_valid`, `ror_normalize`, `ror_uri`, `ror_match_key`
+    - `doi_valid`, `doi_normalize`, `doi_uri`, `oci_valid`, `omid_valid`
+    - `pmid_valid`, `pmid_normalize`, `arxiv_normalize`, `issn_valid`, `issn_normalize`
+    - `openalex_valid`, `openalex_normalize`, `openalex_abstract`
