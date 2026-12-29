@@ -1,0 +1,67 @@
+extension:
+  name: tsql
+  description: "T-SQL for DuckDB: SQL Server queries DuckDB as a linked server, and DuckDB runs T-SQL."
+  version: "0.1.0"
+  language: "C++"
+  build: "cmake"
+  licence: "BUSL-1.1"
+  maintainers:
+    - "VGSML"
+  # the same set as mssql's, whose TDS codecs are compiled in; no wasm: the server listens on a socket
+  excluded_platforms:
+    - "osx_amd64"
+    - "windows_arm64"
+    - "wasm_mvp"
+    - "wasm_eh"
+    - "wasm_threads"
+
+repo:
+  github: "hugr-lab/duckdb-tsql"
+  # v0.1.0 - the commit the tag v0.1.0 points at (a SHA rather than the tag name: a tag can be moved)
+  ref: 3154b9972856dbaf87e9dcd1244541a781c746ea
+
+docs:
+  hello_world: |
+    INSTALL tsql FROM community;
+    LOAD tsql;
+    -- T-SQL in DuckDB: TOP, ISNULL, [names], + for text
+    CREATE TABLE orders AS SELECT i AS id, 'north' AS region, i * 1.5 AS amount FROM range(1, 11) t(i);
+    TSQL 'SELECT TOP 3 [id], ISNULL(region, ''?'') + ''-1'' AS area, amount FROM dbo.orders ORDER BY amount DESC';
+    -- what the T-SQL becomes
+    SELECT tsql_transpile('SELECT TOP 3 [id] FROM dbo.orders ORDER BY amount DESC');
+
+  extended_description: |
+    tsql lets SQL Server read and write what DuckDB can open: Iceberg, DuckLake, Parquet files on S3, Delta (reading).
+    DuckDB serves the TDS protocol, and SQL Server sees it as a linked server. The other way round, a T-SQL query runs
+    in DuckDB itself with `TSQL '...'`.
+
+    Documentation: https://hugr-lab.github.io/duckdb-tsql/
+
+    **DuckDB as a linked server.** In DuckDB, create a login and start the server; it always encrypts, so it needs a
+    certificate that SQL Server trusts:
+
+    ```sql
+    CREATE SECRET mssql_reader (TYPE tsql_login, USER 'mssql_reader', PASSWORD '...');
+    CALL tsql_serve('tds://0.0.0.0:1433', cert := '/tls/cert.pem', key := '/tls/key.pem');
+    ```
+
+    In SQL Server, add it with `sp_addlinkedserver` and the provider MSOLEDBSQL (see
+    [the setup](https://hugr-lab.github.io/duckdb-tsql/sql-server/linked-server/)), and use DuckDB's tables in T-SQL:
+
+    ```sql
+    SELECT c.name, SUM(o.amount) AS total
+    FROM dbo.customers c JOIN DUCK.lake.dbo.orders o ON o.customer_id = c.id
+    GROUP BY c.name;
+    ```
+
+    SQL Server can hand DuckDB filters, joins and aggregates over its tables. `OPENQUERY` and `EXEC ... AT` send a
+    whole statement, in T-SQL or, after the word `QUACK`, in DuckDB's own SQL. Tested with SQL Server 2019, 2022 and
+    2025. `sqlcmd` and Microsoft's ODBC driver connect to DuckDB directly.
+
+    **Limits.** `INSERT` from SQL Server goes through `EXEC ... AT`, not through a four-part name. There are no
+    distributed transactions. Batch logic such as `DECLARE` and `IF`, and stored procedures, are not supported yet. SSMS
+    shows DuckDB as a linked server but cannot connect to it directly.
+
+    **License.** Business Source License 1.1: the source is available, and internal use is free, in production too.
+    Offering it to others, as a service or in a commercial product, needs a commercial license: info@hugr-lab.com.
+    Each version becomes Apache 2.0 four years after its release.
