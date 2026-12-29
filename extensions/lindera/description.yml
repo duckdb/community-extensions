@@ -1,7 +1,7 @@
 extension:
   name: lindera
   description: Tokenizes Japanese, Korean, and Chinese text with Lindera, for full-text search
-  version: 7.4.3
+  version: 7.5.0
   language: Rust
   build: cargo
   license: MIT
@@ -13,7 +13,7 @@ extension:
 
 repo:
   github: lindera/lindera-duckdb
-  ref: e276b1c0da6f0f2da64a51aeccd27ae870080275 # v7.4.3
+  ref: cf861c9c7bc6ee3f15b1b1de33315b79e2860330 # v7.5.0
 
 docs:
   hello_world: |
@@ -35,7 +35,7 @@ docs:
       (2, '東京国際空港で限定のお土産を買った。'),
       (3, '関西の空港から東京へ飛んだ。')
     ) AS v(id, body);
-    PRAGMA create_fts_index('docs', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0, strip_accents = 0);
+    PRAGMA create_fts_index('docs', 'id', 'body_tokens', stemmer = 'none', stopwords = 'none', lower = 0, strip_accents = 0, ignore = '[\s[:punct:]]+');
     SELECT id, body, score
     FROM (
       SELECT id, body, fts_main_docs.match_bm25(id, array_to_string([t.surface FOR t IN lindera_tokenize('東京 限定')], ' ')) AS score
@@ -49,6 +49,6 @@ docs:
 
     DuckDB's `fts` extension accepts only its built-in tokenizers, which split text on whitespace and punctuation. Join the surfaces of the tokens by spaces into a column, build the FTS index on that column, and tokenize the query the same way before passing it to `match_bm25`.
 
-    The extension embeds no dictionary. Download a dictionary from the [Lindera releases](https://github.com/lindera/lindera/releases), name it in a Lindera configuration file (`lindera.yml`), and set `lindera_config_file` to that file, or the environment variable `LINDERA_CONFIG_FILE`. See [lindera-duckdb](https://github.com/lindera/lindera-duckdb) for the details.
+    The extension embeds no dictionary. Download a dictionary from the [Lindera releases](https://github.com/lindera/lindera/releases), name it in a Lindera configuration file (`lindera.yml`), and set `lindera_config_file` to that file, or the environment variable `LINDERA_CONFIG_FILE`. See the [documentation](https://lindera.github.io/lindera-duckdb/) for the details.
 
-    A build for DuckDB-Wasm is distributed too. A page has no directories of the computer, so the dictionary comes from the origin private file system (OPFS) of the browser or from a web server: see the section DuckDB-Wasm of the README of [lindera-duckdb](https://github.com/lindera/lindera-duckdb).
+    A build for DuckDB-Wasm is distributed too. A page has no directories of the computer, so the dictionary comes from the origin private file system (OPFS) of the browser or from a web server: see [DuckDB-Wasm](https://lindera.github.io/lindera-duckdb/guide/wasm.html).
