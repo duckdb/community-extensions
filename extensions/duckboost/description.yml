@@ -24,13 +24,16 @@ repo:
   ref: 26eadce3c6d21a2b5ad1d26e95dddaa34ef1275b
 
 docs:
-  # Mirrors the Getting Started penguins first-model loop. Uses a public raw URL so the
-  # community catalog runner does not need a repo checkout (requires httpfs autoload).
+  # Keep the example data pinned to repo.ref so the split and scores are reproducible.
+  # The community catalog runner reads the CSV over HTTPS with httpfs.
   hello_world: |
     LOAD duckboost;
     CREATE TEMP TABLE birds AS
     SELECT species, bill_length_mm, bill_depth_mm, flipper_length_mm, body_mass_g
-    FROM read_csv('https://raw.githubusercontent.com/JavOrraca/duckboost/main/data/penguins.csv', nullstr = 'NA')
+    FROM read_csv(
+      'https://raw.githubusercontent.com/JavOrraca/duckboost/26eadce3c6d21a2b5ad1d26e95dddaa34ef1275b/data/penguins.csv',
+      nullstr = 'NA', hive_partitioning = false
+    )
     WHERE body_mass_g IS NOT NULL;
 
     CREATE TEMP TABLE samples AS
