@@ -25,7 +25,7 @@ docs:
 extension:
   name: pbi_scanner
   description: DuckDB extension for querying Power BI Semantic Models with DAX.
-  version: '0.0.6'
+  version: '0.1.0'
   language: C++
   build: cmake
   license: MIT
@@ -35,4 +35,4 @@ extension:
 
 repo:
   github: crazy-treyn/pbi_scanner
-  ref: 2c6ad65522d7e0cde19b701ef7895a4c210a5910
+  ref: 029f0499a345ba1c35fed0d1a78e0e4ae525435c
