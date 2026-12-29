@@ -1,6 +1,6 @@
 extension:
   name: erpl_odata
-  version: 2026.12.29
+  version: 2026.12.29.1
   description: (Formerly erpl_web.) ERPL is a DuckDB extension to connect to API based ecosystems via standard interfaces like OData, GraphQL and REST. This works e.g. for SAP ERP, SAP Ariba, SAP C4C, Microsoft Dynamics and many more.
   language: C++
   build: cmake
@@ -11,5 +11,5 @@ extension:
     - jrosskopf
 repo:
   github: DataZooDE/erpl-odata
-  ref: 3e323bcd3b63c32c6a62026cd1a6eb8acaf49e09
-  variegata: 3e323bcd3b63c32c6a62026cd1a6eb8acaf49e09
+  ref: aba9ec0c08240628a044c80207b19e621edc7a72
+  variegata: aba9ec0c08240628a044c80207b19e621edc7a72
