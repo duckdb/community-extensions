@@ -8,12 +8,7 @@ extension:
   maintainers:
     - "VGSML"
   # the same set as mssql's, whose TDS codecs are compiled in; no wasm: the server listens on a socket
-  excluded_platforms:
-    - "osx_amd64"
-    - "windows_arm64"
-    - "wasm_mvp"
-    - "wasm_eh"
-    - "wasm_threads"
+  excluded_platforms: "osx_amd64;windows_arm64;wasm_mvp;wasm_eh;wasm_threads"
 
 repo:
   github: "hugr-lab/duckdb-tsql"
