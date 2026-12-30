@@ -4,6 +4,7 @@ extension:
   version: 0.1.0
   language: C++ & SQL
   build: cmake
+  use_merged_vcpkg_manifest: true
   license: MIT-0
   maintainers:
     - mbosch81
