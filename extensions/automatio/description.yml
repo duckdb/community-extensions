@@ -11,7 +11,7 @@ extension:
 
 repo:
   github: automatio-co/automatio-duckdb
-  ref: ebecb024f0a8b675ac2955e8994b76ccff0b0806
+  ref: 5029333f0f6c29cf9ac58a6c90650806904287cb
 
 docs:
   hello_world: |
