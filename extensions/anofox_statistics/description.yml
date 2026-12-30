@@ -4,6 +4,7 @@ extension:
   language: C++
   build: cmake
   license: BSL 1.1
+  excluded_platforms: "wasm_threads"
   maintainers:
     - sipemu
   requires_toolchains: rust
