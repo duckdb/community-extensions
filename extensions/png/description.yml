@@ -1,0 +1,57 @@
+extension:
+  name: png
+  description: "Write SQL pixels as static PNG or animated PNG (APNG) from DuckDB"
+  version: 0.1.0
+  language: Rust
+  build: cargo
+  license: MIT
+  requires_toolchains: "rust"
+  maintainers:
+    - alitrack
+  # wasm_mvp/wasm_threads use emscripten-threads/mvp features that the
+  # duckdb-wasm v1.5.6 EH engine does not use; wasm_eh is the DuckDB-Wasm
+  # target the README documents.
+  excluded_platforms: "wasm_mvp;wasm_threads;linux_arm64;windows_amd64_mingw;windows_amd64_rtools"
+
+repo:
+  github: alitrack/duckdb_png
+  # Pinned to a commit SHA, not a tag — the community-extensions CI rejects
+  # tag refs. Updated on every community PR.
+  ref: 9e39df820dc447706a64def824057c589bdbaab3
+
+docs:
+  hello_world: |
+    -- 256x256 grayscale gradient
+    COPY (SELECT x, y, x FROM range(256) a(x)) TO 'gradient.png'
+      (FORMAT PNG, WIDTH 256, HEIGHT 256);
+
+    -- 2x1 RGB animation, 2 frames, 80ms delay, 2 loops
+    COPY (VALUES (-1,0,0,7,8,9),(0,1,0,255,0,0),(1,0,0,0,255,0))
+      TO 'anim.png' (FORMAT PNG, WIDTH 2, HEIGHT 1, FRAMES 2, FRAME_MS 80, LOOP 2);
+
+    -- Aggregate pixel rows into one PNG BLOB per group
+    SELECT png_agg(x, y, 255, 0, 0, 1, 1) AS image
+      FROM (VALUES (0,0),(1,0)) p(x, y);
+  extended_description: |
+    ## PNG — write SQL pixels as PNG / APNG in DuckDB
+
+    Same Rust code builds for Linux x86-64 (cdylib) and DuckDB-Wasm EH
+    (emscripten staticlib via the `--example` lane). Local, unsigned build
+    against the v1.5.6 C extension API — load only extensions you trust.
+
+    **Surface:**
+
+    - `COPY (SELECT x, y, ch, ...) TO 'file.png' (FORMAT PNG,
+      WIDTH w, HEIGHT h [, FRAMES N, FRAME_MS ms, LOOP n])` —
+      `(x,y,gray)`, `(x,y,r,g,b)` or `(x,y,r,g,b,a)`; animation prepends a
+      frame index `t` (consecutive from 0, optional `t=-1` rows form a
+      shared background). Max 16,777,216 pixels per canvas; 256 MiB
+      compressed-output limit.
+    - `png_agg(x, y, r, g, b, width, height) -> BLOB` — one static RGB PNG
+      per group; sparse pixels retained per group, empty groups return NULL.
+      Use `COPY` for dense images.
+
+    **Platforms:** Linux x86-64, Windows x86-64 (MSVC), macOS x86-64/arm64,
+    DuckDB-Wasm EH.
+
+    **Install:** `INSTALL png FROM community;`
