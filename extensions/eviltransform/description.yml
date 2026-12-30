@@ -1,18 +1,19 @@
 extension:
   name: eviltransform
   description: WGS84, GCJ02 and BD09 coordinate transformations and exact Jenks natural breaks
-  version: '0.2.0'
+  version: '0.2.1'
   language: C++
   build: CMake
   license: MIT
   requires_toolchains: python3
-  excluded_platforms: 'wasm_mvp;wasm_eh;wasm_threads'
+  excluded_platforms: 'wasm_mvp'
+  opt_in_platforms: 'osx_amd64;windows_arm64'
   maintainers:
     - DeoLeung
 
 repo:
   github: aiyou178/duck_eviltransform
-  ref: 83635cf8a290d5d8c6df05c794c91f84b094dded
+  ref: f34f5d77a891c10dac3f6c16e9809fb22f8680f7
 
 docs:
   hello_world: |
@@ -46,6 +47,8 @@ docs:
 
     Uses the stable C extension ABI v1.2.0. Loading creates or replaces the
     `ST_EvilTransform` macro in the database's main schema, so initialization
-    requires a writable database. WebAssembly is excluded from this release.
-    See the [README](https://github.com/aiyou178/duck_eviltransform#readme) for
+    requires a writable database. WebAssembly builds target `wasm_eh` and
+    `wasm_threads` (`wasm_mvp` is excluded because `spatial` requires Wasm
+    exception handling). See the
+    [README](https://github.com/aiyou178/duck_eviltransform#readme) for
     aliases, NULL handling, accuracy and installation details.
