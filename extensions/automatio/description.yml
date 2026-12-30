@@ -1,0 +1,51 @@
+extension:
+  name: automatio
+  description: Search the web, read pages, take screenshots and ask an AI agent from SQL
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads"
+  maintainers:
+    - automatio-co
+
+repo:
+  github: automatio-co/automatio-duckdb
+  ref: ebecb024f0a8b675ac2955e8994b76ccff0b0806
+
+docs:
+  hello_world: |
+    -- Make an API key at https://automatio.ai/integrations?tab=api-keys
+    CREATE SECRET (TYPE automatio, API_KEY 'your key');
+
+    -- Search the web
+    SELECT position, title, url FROM automatio_search('DuckDB extensions for spreadsheets') LIMIT 3;
+
+    -- Ask the agent a question for every row
+    SELECT name, automatio_ask('In which year was ' || name || ' first released? Answer with the year only.') AS year
+    FROM (VALUES ('DuckDB'), ('SQLite'), ('PostgreSQL')) t(name);
+    -- DuckDB      2019
+    -- SQLite      2000
+    -- PostgreSQL  1996
+  extended_description: |
+    This extension connects DuckDB to [Automatio](https://automatio.ai), an AI agent for automation, coding and research. It needs an account. Automatio is a paid service; a new account has free credits and needs no card.
+
+    | Function | Result |
+    |---|---|
+    | `FROM automatio_search(query, country := 'de', language := 'de')` | the pages found, as a table |
+    | `automatio_search(query, country, language)` | the same as a list, for every row of a table |
+    | `automatio_read(url)` | the text of a page, as Markdown |
+    | `automatio_screenshot(url)` | the address of a picture of the page |
+    | `automatio_ask(question, model := '...')` | the answer of the agent |
+    | `automatio_start(goal, model := '...')` | the id of a task that goes on in the background |
+    | `automatio_task(id)` | the state and the answer of a task |
+
+    ### Costs
+
+    Every call costs credits. The same input is sent one time per query, however many rows hold it. `EXPLAIN` and `CREATE VIEW` call nothing. A query stops before it makes more than `automatio_max_calls` (100) calls or starts more than `automatio_max_tasks` (10) agent tasks. Keep results with `CREATE TABLE ... AS`.
+
+    With `SET automatio_errors = 'null'` a page that does not open gives `NULL` and the query goes on.
+
+    ### Data
+
+    What you pass to a function goes to automatio.ai over HTTPS with your key. Nothing else is sent. An AI agent can be wrong, so check what matters.
