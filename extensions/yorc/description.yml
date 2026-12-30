@@ -9,7 +9,7 @@ extension:
     - mgbilby
 
 repo:
-  github: mgbilby/yorc-duckdb
+  github: mgbilby/duckdb-yorc
   ref: a1ab481c753918758465c4e3a355820425f262de
   variegata: a1ab481c753918758465c4e3a355820425f262de
 
@@ -125,4 +125,4 @@ docs:
     paths, `filename` and `file_index` columns, `union_by_name`,
     `hive_partitioning`, parallel across files).
 
-    Column reference: https://github.com/mgbilby/yorc-duckdb/blob/main/docs/REFERENCE.md
+    Column reference: https://github.com/mgbilby/duckdb-yorc/blob/main/docs/REFERENCE.md
