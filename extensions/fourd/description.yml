@@ -1,0 +1,38 @@
+extension:
+  name: fourd
+  description: Attaches 4D databases read only, through the SQL server built into 4D
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  maintainers:
+    - miyako
+  opt_in_platforms: "osx_amd64"
+  excluded_platforms: "linux_amd64_musl;linux_arm64_musl;windows_arm64;windows_amd64_mingw;wasm_mvp;wasm_eh;wasm_threads"
+
+repo:
+  github: miyako/fourd-duckdb
+  ref: ebce13ddefecf294d34018bcc5205f6c8a7e21a5
+
+docs:
+  hello_world: |
+    -- Attach a 4D database
+    ATTACH 'host=db.example.com user=reports password=secret sslmode=verify_full' AS erp (TYPE fourd, READ_ONLY);
+
+    -- Query it with all of DuckDB's SQL
+    SELECT city, sum(total), rank() OVER (ORDER BY sum(total) DESC)
+    FROM erp.Orders JOIN erp.Customers USING (customer_id)
+    GROUP BY city;
+
+    -- Export a table
+    COPY (FROM erp.Orders) TO 'orders.parquet';
+  extended_description: |
+    [4D](https://www.4d.com) is a platform for business applications with its own database. This extension shows its
+    tables and views in DuckDB, to analyse them, to join them with other data, and to export or migrate them. It never
+    writes to 4D.
+
+    Filters and `LIMIT` are sent to 4D where that cannot change the result; `EXPLAIN` shows the statement. Dates, times,
+    UUIDs, pictures and objects (as JSON) have matching types. Secrets of type `fourd` hold the login. Unless `sslmode`
+    says otherwise, the password and data travel unencrypted; only `verify_full` proves the server's identity.
+
+    The [README](https://github.com/miyako/fourd-duckdb#readme) lists all options and what to know about consistency.
