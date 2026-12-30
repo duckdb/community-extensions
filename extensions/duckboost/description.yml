@@ -4,12 +4,12 @@
 #   extensions/duckboost/docs/function_descriptions.csv
 # so the community “Added Functions” table is populated.
 #
-# duckboost 0.1.1 targets DuckDB 2.0.1 LTS. The catalog selects its own engine.
+# duckboost 0.2.2 targets DuckDB 2.0.1 LTS. The catalog selects its own engine.
 
 extension:
   name: duckboost
   description: SQL-native histogram GBDT in DuckDB with vendor dump import and plain-SQL export
-  version: 0.1.1
+  version: 0.2.2
   language: C++
   build: cmake
   license: MIT
@@ -20,47 +20,45 @@ extension:
 
 repo:
   github: JavOrraca/duckboost
-  # Peeled commit of the annotated v0.1.1 release tag.
-  ref: b0703a81cd335abbb7f232aa05faea402fe64be3
+  # Peeled commit of the annotated v0.2.2 release tag.
+  ref: 26eadce3c6d21a2b5ad1d26e95dddaa34ef1275b
 
 docs:
-  # Mirrors the Getting Started penguins first-model loop. Uses a public raw URL so the
-  # community catalog runner does not need a repo checkout (requires httpfs autoload).
+  # Keep the example data pinned to repo.ref so the split and scores are reproducible.
+  # The community catalog runner reads the CSV over HTTPS with httpfs.
   hello_world: |
     LOAD duckboost;
-    CREATE TABLE penguins AS
-    SELECT
-      body_mass_g::DOUBLE AS body_mass_g,
-      [bill_length_mm, bill_depth_mm, flipper_length_mm, (sex = 'male')::DOUBLE] AS features
+    CREATE TEMP TABLE birds AS
+    SELECT species, bill_length_mm, bill_depth_mm, flipper_length_mm, body_mass_g
     FROM read_csv(
-      'https://raw.githubusercontent.com/allisonhorst/palmerpenguins/master/inst/extdata/penguins.csv',
-      nullstr = 'NA'
+      'https://raw.githubusercontent.com/JavOrraca/duckboost/26eadce3c6d21a2b5ad1d26e95dddaa34ef1275b/data/penguins.csv',
+      nullstr = 'NA', hive_partitioning = false
     )
-    WHERE body_mass_g IS NOT NULL
-      AND bill_length_mm IS NOT NULL
-      AND sex IS NOT NULL;
-    CREATE TABLE models AS
-    SELECT duckboost_train(
-      body_mass_g, features,
-      MAP {
-        'backend': 'native',
-        'n_estimators': '40',
-        'max_depth': '3',
-        'learning_rate': '0.15',
-        'feature_names': 'bill_length_mm,bill_depth_mm,flipper_length_mm,male'
-      }
-    ) AS model
-    FROM penguins;
-    SELECT
-      round(body_mass_g, 0) AS body_mass_g,
-      round(duckboost_predict(model, features), 0) AS pred_g
-    FROM models, penguins
-    ORDER BY body_mass_g
-    LIMIT 5;
+    WHERE body_mass_g IS NOT NULL;
+
+    CREATE TEMP TABLE samples AS
+    FROM duckboost_initial_split('birds', prop := 0.8, strata := species, seed := 42);
+
+    CREATE TEMP VIEW measured AS
+    SELECT *, [bill_length_mm, bill_depth_mm, flipper_length_mm] AS features
+    FROM samples;
+
+    CREATE TEMP TABLE mass_fit AS
+    SELECT median(body_mass_g) AS guess,
+           duckboost_train(body_mass_g, features, MAP {
+             'task':'regression', 'n_estimators':'30', 'max_depth':'3',
+             'learning_rate':'0.1', 'seed':'42'
+           }) AS model
+    FROM measured WHERE split = 'train';
+
+    SELECT count(*) AS test_birds,
+           round(avg(abs(body_mass_g - guess)), 1) AS baseline_mae_g,
+           round(avg(abs(body_mass_g - duckboost_predict(model, features))), 1) AS model_mae_g
+    FROM measured CROSS JOIN mass_fit WHERE split = 'test';
   extended_description: |
     `duckboost` trains a dependency-free histogram GBDT inside DuckDB
     (`backend = 'native'`, alias `'reference'`), evaluates and inspects models in SQL,
-    imports XGBoost / LightGBM / CatBoost dumps, and exports orbital-style SQL
+    imports XGBoost / LightGBM / CatBoost dumps, and exports plain SQL
     (`duckboost_to_sql`) for inference without the extension.
 
     Save fitted categorical dictionaries and numeric imputation with named-column models.
@@ -69,6 +67,14 @@ docs:
 
     The [Getting Started](https://javorraca.github.io/duckboost/getting-started.html) page
     walks through the same Palmer penguins first model using the package CSV over HTTPS.
+
+    To try regression and classification with an agent, ask it to read
+    [AGENTS.md](https://javorraca.github.io/duckboost/AGENTS.md) and run the penguin examples. Run
+    `SELECT duckboost_agent_guide();` after loading duckboost to read the guide offline.
+
+    The [optional plugin](https://javorraca.github.io/duckboost/plugin.html) helps
+    prepare a file, compare validation errors and SQL sizes, and save one
+    query that scores new rows.
 
     Default community binaries ship the native trainer plus dump import.
     Optional in-process XGBoost / LightGBM training requires rebuilding with
