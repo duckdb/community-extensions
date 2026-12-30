@@ -13,7 +13,7 @@ repo:
   github: cwida/duckpgq-extension
   andium: 42eea114b22fad93f04cb7edf50d2b0077e464fa
   variegata: 61f5d08270bef2c81fc4e5d9af32739e67adc2be
-  ref: 7e300af593519e7fa673680f588ae1a03b41c7f8
+  ref: 6840929e7b7dd68b9887af766e3f2fec070defef
 
 docs:
   hello_world: |
