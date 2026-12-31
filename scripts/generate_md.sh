@@ -137,18 +137,25 @@ do
          # Indent every line of the description by 2 spaces to create valid YAML frontmatter
          cat extensions/$extension/description.yml | yq -r ".extension.description" | sed 's/^/  /' >> $EXTENSION_README
 
-         REPOSITORY=$(cat extensions/$extension/description.yml | yq -r ".repo.github")
+         # The CSV row describes the extension the user installs, so it is built from
+         # this extension's own description file. For an alias extension $extension is
+         # replaced by the canonical name below; reading the canonical extension's
+         # description file here would emit a second, identical row for that canonical
+         # extension, listing it twice (e.g. nanoarrow and erpl_odata).
+         CSV_DESCRIPTION_FILE="extensions/$extension/description.yml"
+
+         REPOSITORY=$(cat "$CSV_DESCRIPTION_FILE" | yq -r ".repo.github")
          if [[ "${REPOSITORY}" == "duckdb/duckdb-extension-alias" ]]; then
-            extension=$(cat extensions/$extension/description.yml | yq -r ".repo.canonical_name")
+            extension=$(cat "$CSV_DESCRIPTION_FILE" | yq -r ".repo.canonical_name")
          fi
          # Build the CSV row in one shot. The description is flattened to a single
          # line and embedded double quotes are escaped ("" per RFC 4180), otherwise
          # multi-line or quote-containing descriptions emit malformed rows that make
          # DuckDB's CSV sniffer detect a single column and break the final query below.
-         CSV_NAME=$(yq -r '.extension.name' extensions/$extension/description.yml)
-         CSV_REPO=$(yq -r '.repo.github' extensions/$extension/description.yml)
-         CSV_REF=$(yq -r '.repo.ref' extensions/$extension/description.yml)
-         CSV_DESC=$(yq -r '.extension.description' extensions/$extension/description.yml | tr '\n' ' ' | sed 's/  */ /g; s/ *$//; s/"/""/g')
+         CSV_NAME=$(yq -r '.extension.name' "$CSV_DESCRIPTION_FILE")
+         CSV_REPO=$(yq -r '.repo.github' "$CSV_DESCRIPTION_FILE")
+         CSV_REF=$(yq -r '.repo.ref' "$CSV_DESCRIPTION_FILE")
+         CSV_DESC=$(yq -r '.extension.description' "$CSV_DESCRIPTION_FILE" | tr '\n' ' ' | sed 's/  */ /g; s/ *$//; s/"/""/g')
          printf '%s,%s,%s,"%s"\n' "$CSV_NAME" "$CSV_REPO" "$CSV_REF" "$CSV_DESC" >> $EXTENSIONS_CSV
          echo "" >> $EXTENSION_README
          cat extensions/$extension/description.yml >> $EXTENSION_README
