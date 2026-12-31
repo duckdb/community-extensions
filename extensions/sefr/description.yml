@@ -1,0 +1,51 @@
+extension:
+  name: sefr
+  description: Train a SEFR classifier in one pass with an aggregate function and predict with it in SQL; the models load on microcontrollers
+  version: 0.1.0
+  language: C
+  build: cmake
+  license: MIT
+  requires_toolchains: "python3"
+  maintainers:
+    - hamidkm9
+
+repo:
+  github: hamidkm9/duckdb-sefr
+  ref: e3a11f54376e2f9866d2013095313f702316a519
+
+docs:
+  hello_world: |
+    WITH readings(state, temperature, humidity) AS (VALUES
+        ('cool', 16.0, 40.0), ('cool', 17.5, 45.0), ('cool', 15.0, 50.0),
+        ('comfortable', 21.5, 45.0), ('comfortable', 22.0, 50.0), ('comfortable', 20.5, 40.0),
+        ('stuffy', 26.0, 70.0), ('stuffy', 27.5, 75.0), ('stuffy', 25.5, 65.0)),
+    model AS (
+        SELECT sefr_fit(list_position(['cool', 'comfortable', 'stuffy'], state) - 1, [temperature, humidity]) AS m
+        FROM readings)
+    SELECT temperature, humidity, ['cool', 'comfortable', 'stuffy'][sefr_predict(m, [temperature, humidity]) + 1] AS state
+    FROM model, (VALUES (16.5, 47.0), (21.0, 48.0), (27.0, 72.0)) q(temperature, humidity);
+    -- 16.5 | 47.0 | cool
+    -- 21.0 | 48.0 | comfortable
+    -- 27.0 | 72.0 | stuffy
+  extended_description: |
+    SEFR is a linear classifier whose training keeps only per-class sums and the range of each feature, so one pass over
+    the rows trains it. `sefr_fit` is an aggregate: it runs on every thread, the partial models merge exactly, and
+    `GROUP BY` gives one model per group.
+
+    | Function | Gives |
+    |---|---|
+    | `sefr_fit(label, features)` | aggregate; a model (`BLOB`) of rows with class numbers 0 to 255 and `DOUBLE[]` features |
+    | `sefr_refine(model, label, features)` | aggregate; the model after an optional second pass (linear discriminant analysis on the class scores) |
+    | `sefr_predict(model, features)` | the class of a row |
+    | `sefr_scores(model, features)` | the score of each class |
+    | `sefr_combine(model, model)` | one model of the rows both learned |
+
+    ```sql
+    CREATE TABLE models AS
+    SELECT device, sefr_fit(state, [temperature, humidity, vibration]) AS m
+    FROM readings GROUP BY device;
+    ```
+
+    A model has the same bytes as one saved by the [SEFR C library](https://github.com/hamidkm9/sefr-c) or the
+    [CircuitPython library](https://github.com/hamidkm9/CircuitPython_SEFR), so a model trained here loads on a
+    microcontroller, and one a device saved can be used in a query. The extension uses the stable C API.
