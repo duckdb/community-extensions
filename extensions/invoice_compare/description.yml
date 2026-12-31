@@ -1,0 +1,41 @@
+extension:
+  name: invoice_compare
+  description: Compare two sets of structured invoice lines and detect offsetting net changes and incomplete matches.
+  version: 0.1.0
+  language: C++ & SQL
+  build: cmake
+  use_merged_vcpkg_manifest: true
+  license: MIT-0
+  maintainers:
+    - mbosch81
+repo:
+  github: DASTA-GmbH/duckdb-invoice-compare
+  ref: 8064ec7b6c0656bd455a7e517f40c07feb0796d0
+docs:
+  hello_world: |
+    CREATE TEMP TABLE original_lines AS
+    SELECT * FROM (VALUES
+        ('DEMO-100', '10', 'EUR', 'C62', 12, 5.00, 1, 60.00),
+        ('DEMO-100', '20', 'EUR', 'C62',  8, 5.00, 1, 40.00)
+    ) AS t(invoice_id, line_id, currency, unit_code, quantity, unit_price, price_base, net_amount);
+
+    CREATE TEMP TABLE revised_lines AS
+    SELECT * FROM (VALUES
+        ('DEMO-100', '20', 'EUR', 'C62',  9, 5.00, 1, 45.00),
+        ('DEMO-100', '10', 'EUR', 'C62', 11, 5.00, 1, 55.00)
+    ) AS t(invoice_id, line_id, currency, unit_code, quantity, unit_price, price_base, net_amount);
+
+    SELECT line_id, old_line.quantity AS old_qty, new_line.quantity AS new_qty,
+           net_delta, invoice_net_delta, invoice_status
+    FROM invoice_compare('original_lines', 'revised_lines')
+    ORDER BY line_id;
+  extended_description: |
+    The invoice_compare table macro matches two tables or views by invoice_id and line_id.
+    In this example both snapshots total EUR 100, but the two line amounts move by EUR -5 and +5.
+    The [sample UBL files and walkthrough](https://www.dasta-gmbh.de/en/insights/e-invoice-viewer/)
+    show the same revision in its original document format.
+
+    Use a stable key per invoice across both snapshots. The macro returns the old and new
+    line details, counts, net changes and an invoice status. Missing or duplicate line IDs,
+    invalid values and mixed currencies make the invoice delta NULL. The input must already
+    be structured. This extension does not parse XML or validate tax calculations.
