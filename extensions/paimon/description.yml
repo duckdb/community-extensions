@@ -1,7 +1,7 @@
 extension:
   name: paimon
   description: Query Apache Paimon tables directly from DuckDB
-  version: 0.1.4
+  version: 0.1.5
   language: C++
   build: cmake
   license: Apache-2.0
@@ -11,9 +11,9 @@ extension:
 
 repo:
   github: polardb/duckdb-paimon
-  andium: 31a6eaf0a88dc0fbe2088a24ca6fed1a3c35ae6e
-  variegata: b44e65dabbae5f550e7996378d8bcbd8d1183509
-  ref: 587ede2442d5938cd2c107e9bf88aedb363fc0d6
+  andium: 4ee2ef52fe3f61b90544bdbff3a73a0ed70f1ea6
+  variegata: dd8f2af69cc0270995acf1f1d974743f5c75d345
+  ref: 7f7dbf2373949f96f25a204ee24d762577edc7a8
 
 docs:
   hello_world: |
