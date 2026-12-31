@@ -1,0 +1,75 @@
+extension:
+  name: arcopolis
+  description: "Scholarly repository & deposit metadata extension for DuckDB: OAI-PMH v2.0 XML (offline + Identify/ListSets/ListMetadataFormats/ListRecords), InvenioRDM records JSON/JSONL + API search/fetch/user_records + dry-run-by-default env-token edits/uploads, Figshare, Dataverse, Dryad, OSF, CITATION.cff, .zenodo.json, codemeta.json, and SPDX normalization. Zero external deps."
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  maintainers:
+    - mgbilby
+  # Pure C++17 with no dependencies, so every platform of the default matrix is
+  # expected to build.
+
+repo:
+  github: mgbilby/duckdb-arcopolis
+  ref: 6de150e9ff5cfded89a967bee84a1eb8bf37a715
+
+docs:
+  hello_world: |
+    -- 1. License normalization scalar
+    SELECT normalize_spdx('https://spdx.org/licenses/BSD-3-Clause');  -- BSD-3-Clause
+    SELECT normalize_spdx('MIT License');                             -- MIT
+
+    -- 2. Stream OAI-PMH v2.0 XML (oai_dc, qdc, oai_datacite, cerif, mods)
+    SELECT oai_identifier, metadata_prefix, title, deleted
+    FROM oai_records('test/data/oai_pmh_sample.xml', max_records := 100);
+
+    -- 3. Stream InvenioRDM records JSON/JSONL (Zenodo, CaltechDATA, etc.)
+    SELECT record_id, concept_doi, version, copyright
+    FROM inveniordm_records('test/data/inveniordm_sample.json');
+
+    SELECT record_id, role_kind, name, orcid, isni, affiliation_rors
+    FROM inveniordm_creators('test/data/inveniordm_sample.json');
+
+    -- 4. Read Figshare, Dataverse, Dryad, and OSF metadata JSON
+    SELECT dataset_id, identifier, version_number, version_minor_number
+    FROM dataverse_datasets('test/data/dataverse_sample.json');
+
+    -- 5. Audit local repository citation & deposit manifests
+    SELECT title, version, normalize_spdx(license) AS spdx, doi
+    FROM citation_cff('test/data/citation_cff_sample.cff');
+
+    -- 6. Check env-var token presence (never reveals the secret value)
+    SELECT arcopolis_token_present();
+
+  extended_description: |
+    Streaming, dependency-free C++17 DuckDB Community Extension for reading,
+    auditing, harvesting, and updating scholarly repository metadata that sits
+    outside DataCite and ORCID bulk dumps. Zero external dependencies
+    (`no libxml2`, `no yaml-cpp`, `no OpenSSL`, `no libcurl`, `no vcpkg`).
+    Online HTTP(S) uses DuckDB's `HTTPUtil` (load core `httpfs` for HTTPS and
+    `POST`/`PUT`/`DELETE`), reads bearer tokens strictly from environment
+    variables (e.g., `ZENODO_TOKEN`), defaults all writes to dry-run
+    (`apply := false`), gates publishing explicitly (`publish := false`), and
+    auto-discards newly unlocked edit drafts if a metadata `PUT` fails.
+
+    Designed to compose with sibling community extensions without duplicating
+    them: use `viaf` for DataCite/Crossref/OpenAlex/S2AG/OpenCitations and
+    DOI/ROR/ISNI/VIAF scalars, `yorc` for ORCID v3.0 records and
+    `orcid_normalize`/`orcid_valid`, `marc21` for OAI-PMH MARCXML, `duckport`
+    for arXiv/PMC/MECA/S2ORC/attachment downloads, `gh` for GitHub, and
+    `webbed`/`yaml`/`rdf` for generic XML/YAML/RDF.
+
+    ### Offline table functions (60: 30 multi-file readers + 30 lateral twins)
+    - **OAI-PMH v2.0 XML:** `oai_records` (+ `oai_records_xml`)
+    - **InvenioRDM JSON/JSONL:** `inveniordm_{records,creators,rights,related,funding,files,subjects,dates,communities,locations,references,identifiers}` (+ `*_json`)
+    - **Figshare, Dataverse, Dryad, OSF:** `figshare_{articles,authors,files}`, `dataverse_{datasets,authors,fields,files}`, `dryad_{datasets,authors,related,funding}`, `osf_{nodes,contributors,files}` (+ `*_json`)
+    - **Repository manifests:** `citation_cff` (+ `citation_cff_yaml`), `zenodo_json` (+ `zenodo_json_text`), `codemeta_json` (+ `codemeta_json_text`)
+
+    ### Online query & env-token write functions (14 table functions)
+    - **OAI-PMH & InvenioRDM query:** `oai_harvest`, `oai_identify`, `oai_sets`, `oai_metadata_formats`, `inveniordm_fetch_record`, `inveniordm_search`, `inveniordm_user_records`
+    - **InvenioRDM writes (dry-run by default):** `inveniordm_update_metadata`, `inveniordm_create_draft`, `inveniordm_upload_file`, `inveniordm_publish_draft`, `inveniordm_delete_draft`, `inveniordm_delete_file`, `inveniordm_new_version`
+
+    ### Scalars (2 total; non-duplicative)
+    - `normalize_spdx(raw)` — canonicalizes license names, slugs, and SPDX/CC URLs
+    - `arcopolis_token_present([token_env])` — checks env-var token presence without revealing secrets
