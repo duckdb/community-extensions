@@ -1,7 +1,7 @@
 extension:
   name: dejaduck
   description: Reuse query results and grouped aggregates across queries on the same DuckLake snapshot
-  version: 0.1.0
+  version: 0.2.0
   language: C++
   build: cmake
   license: MIT
@@ -11,7 +11,7 @@ extension:
 
 repo:
   github: stacktakt/dejaduck
-  ref: 4b01a47800f54debc16954211e22f5e84436cac2
+  ref: 6bfedfd19d1fc0012fab44b2869a8a939e91f35a
 
 docs:
   hello_world: |
@@ -41,5 +41,9 @@ docs:
     changes the filter, then inserts a row to show that the previous snapshot's
     result is no longer used. Run it in an empty working directory.
 
-    See the [isolation requirements](https://github.com/stacktakt/dejaduck/blob/v0.1.0/SECURITY.md)
+    A trusted writer can also [publish grouped totals](https://github.com/stacktakt/dejaduck/blob/v0.2.0/docs/summaries.md)
+    for a fresh DuckDB instance to reuse on the same DuckLake snapshot.
+    This option requires a locked reader and a new publication after a write.
+
+    See the [isolation requirements](https://github.com/stacktakt/dejaduck/blob/v0.2.0/SECURITY.md)
     before sharing a DuckDB instance.
