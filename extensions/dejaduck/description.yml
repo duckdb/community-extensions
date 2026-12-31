@@ -1,0 +1,50 @@
+extension:
+  name: dejaduck
+  description: Reuse query results and grouped aggregates across queries on the same DuckLake snapshot
+  version: 0.2.0
+  language: C++
+  build: cmake
+  license: MIT
+  excluded_platforms: "windows_amd64;windows_amd64_mingw;wasm_mvp;wasm_eh;wasm_threads"
+  maintainers:
+    - nicholasnunes-management
+
+repo:
+  github: stacktakt/dejaduck
+  ref: 6bfedfd19d1fc0012fab44b2869a8a939e91f35a
+
+docs:
+  hello_world: |
+    INSTALL ducklake;
+    LOAD ducklake;
+    ATTACH 'ducklake::memory:' AS lake (DATA_PATH 'dejaduck_demo/');
+    USE lake;
+    CREATE SCHEMA sales;
+    CREATE TABLE sales.events (amount BIGINT, delivered BOOLEAN);
+    INSERT INTO sales.events VALUES (7, TRUE), (3, FALSE), (2, TRUE), (NULL, TRUE);
+
+    SET dejaduck_tables = 'lake.sales.events';
+    SET dejaduck_scope = 'session';
+    SET dejaduck_min_rows = 0;
+    SET dejaduck_mode = 'hybrid';
+
+    SELECT SUM(amount) AS total FROM sales.events WHERE delivered = TRUE;  -- 9
+    SELECT SUM(amount) AS total FROM sales.events WHERE delivered = TRUE;  -- 9
+    SELECT SUM(amount) AS total FROM sales.events WHERE delivered = FALSE; -- 3
+    INSERT INTO sales.events VALUES (5, TRUE);
+    SELECT SUM(amount) AS total FROM sales.events WHERE delivered = TRUE;  -- 14
+    SET dejaduck_scope = 'off';
+  extended_description: |
+    DejaDuck is an experimental optimizer for DuckLake. Reuse is off by default.
+    Choose the tables and enable session scope in a dedicated connection.
+    The example lowers the row threshold for a four-row table. It repeats a query,
+    changes the filter, then inserts a row to show that the previous snapshot's
+    result is no longer used. Run it in an empty working directory.
+
+    In [DejaDuck v0.2.0](https://github.com/stacktakt/dejaduck/releases/tag/v0.2.0),
+    a trusted writer can also [publish grouped totals](https://github.com/stacktakt/dejaduck/blob/v0.2.0/docs/summaries.md)
+    for a fresh DuckDB instance to reuse on the same DuckLake snapshot.
+    This option requires a locked reader and a new publication after a write.
+
+    See the [isolation requirements](https://github.com/stacktakt/dejaduck/blob/v0.2.0/SECURITY.md)
+    before sharing a DuckDB instance.
