@@ -1,0 +1,141 @@
+extension:
+  name: dggal_store
+  description: Scalable SQLite / DGGS-UBJSON multi-resolution data store for Discrete Global Grid Systems in DuckDB, including all dggal grid functions
+  version: 0.1.0
+  language: eC, C
+  build: cmake
+  license: BSD-3-Clause
+  maintainers:
+    - jerstlouis
+
+repo:
+  github: ecere/dgduck
+  ref: 8f8406b5c1d4bd221cf60593c25fd3c3ec23570f
+
+docs:
+  hello_world: |
+    LOAD dggal_store;
+
+    -- Initialize a multi-resolution IVEA3H store (depth 10, max level 14)
+    SELECT dggal_store_init('demo', 'data', 'elev', 'IVEA3H', 10, 14, 5, 'Elevation', 'Demo DGGS-UBJSON store');
+
+    -- Parallel vectorized root-zone ingestion using dggal_store_import()
+    SELECT SUM(cells_written) FROM dggal_store_import(
+       'demo',
+       'SELECT list_transform(
+           list_zip($lons, $lats),
+           lambda p: 450.0 + 100.0 * sin(radians(p[2])) * cos(radians(p[1]))
+        ) AS Elevation',
+       bbox := [45.0, -76.5, 46.0, -75.0]
+    );
+
+    -- Build multi-resolution overviews, inspect metadata, and read values back
+    SELECT dggal_store_rebuild_overviews('demo');
+    SELECT dggal_store_info('demo');
+    SELECT * FROM dggal_store_list_roots('demo', level := 14) LIMIT 5;
+    SELECT zid_text, lat, lon, Elevation FROM dggal_store_read('demo', level := 12, bbox := [45.0, -76.5, 46.0, -75.0]) LIMIT 5;
+
+    -- Store-to-store packet passthrough (fastest: copies DOUBLE[] packets directly)
+    SELECT dggal_store_init('dst', 'data', 'out', 'IVEA3H', 10, 14, 5, 'Copy', 'Same-DGGRS import');
+    SELECT SUM(cells_written) FROM dggal_store_import(
+       'dst',
+       'SELECT Elevation FROM dggal_store_read(''demo'', level := 14, root_zone := $rz, packets := true)',
+       bbox := [45.0, -76.5, 46.0, -75.0]
+    );
+
+    -- Cross-DGGRS resampling (IVEA3H -> HEALPix_NUNIQ)
+    SELECT dggal_store_init(
+       'healpix', 'data', 'imp_healpix', 'HEALPix_NUNIQ',
+       dggal_get_64k_depth('HEALPix_NUNIQ'),
+       dggal_get_level_from_ref_zone_area('HEALPix_NUNIQ', dggal_get_ref_zone_area('IVEA3H', 14)),
+       4, 'HEALPix', 'Cross-projection cross-DGGRS'
+    );
+    SELECT SUM(cells_written) FROM dggal_store_import(
+       'healpix',
+       'SELECT sz.sub_idx, g.Elevation
+        FROM dggal_sub_zones(''HEALPix_NUNIQ'', $rz_text, $depth) sz
+        JOIN dggal_store_read(''demo'', level := 14, bbox := [$ymin, $xmin, $ymax, $xmax]) g
+          ON g.zone_id = dggal_get_zone_from_wgs84_point(''IVEA3H'', 14, sz.lat, sz.lon)',
+       bbox := [45.0, -76.5, 46.0, -75.0]
+    );
+
+    -- Bounded Parquet point aggregation via $xmin..$ymax
+    COPY (
+       SELECT 45.0 + (i % 100) * 0.01 AS lat, -76.5 + (i // 100) * 0.015 AS lon
+       FROM range(10000) t(i)
+    ) TO 'points.parquet' (FORMAT PARQUET);
+
+    SELECT dggal_store_init('pts', 'data', 'imp_pts', 'IVEA3H', 10, 14, 5, 'Points', 'Parquet point density');
+    SELECT SUM(cells_written) FROM dggal_store_import(
+       'pts',
+       'SELECT
+           dggal_get_zone_from_wgs84_point(''IVEA3H'', 14, lat, lon) AS zone_id,
+           count(*)::DOUBLE / (dggal_get_zone_area(''IVEA3H'', zone_id) / 1e6) AS density_km2
+        FROM ''points.parquet''
+        WHERE lon BETWEEN $xmin AND $xmax AND lat BETWEEN $ymin AND $ymax
+        GROUP BY zone_id',
+       bbox := [45.0, -76.5, 46.0, -75.0]
+    );
+
+    -- Cloud-Optimized GeoTIFF raster sampling via $lons / $lats
+    -- Prepare 'dem-cog.tiff' from 'data/elev' using dgg-export (dgg-vibes) and GDAL:
+    --   dgg-export data dem.tif --collection elev --level 14
+    --   gdal_translate dem.tif dem-cog.tiff -of COG
+    INSTALL raster FROM community;
+    LOAD raster;
+
+    SELECT dggal_store_init('cog', 'data', 'imp_cog', 'IVEA3H', 10, 14, 5, 'COG', 'Raster import');
+    SELECT SUM(cells_written) FROM dggal_store_import(
+       'cog',
+       'SELECT list_transform(
+           RT_CoordValues(''dem-cog.tiff'', 0, $lons, $lats, -99999.0),
+           lambda v: CASE WHEN v > 0 THEN v ELSE NULL END
+        ) AS Elevation',
+       bbox := [45.0, -76.5, 46.0, -75.0]
+    );
+
+    -- Spatial ML patch streaming: stream each root-zone patch as a list of named token structs
+    -- {elev, x, y, r2} aligned by sub_idx for scale- & location-agnostic training/inference
+    WITH tpl AS (
+       SELECT
+          list(local_x ORDER BY sub_idx) AS lx,
+          list(local_y ORDER BY sub_idx) AS ly,
+          list(local_r2 ORDER BY sub_idx) AS lr2
+       FROM dggal_patch_template('IVEA3H', 'A4-0-A', 10)
+    )
+    SELECT
+       p.root_zone,
+       p.rz_text,
+       list_transform(
+          list_zip(p.Elevation, tpl.lx, tpl.ly, tpl.lr2),
+          lambda t: {elev: t[1], x: t[2], y: t[3], r2: t[4]}
+       ) AS tokens
+    FROM dggal_store_read('demo', level := 14, packets := true) p
+    CROSS JOIN tpl
+    LIMIT 32;
+
+  extended_description: |
+    The `dggal_store` extension provides a scalable SQLite / DGGS-UBJSON multi-resolution data store for Discrete Global Grid Systems (DGGS) in DuckDB, bundling all 19 DGGRSs and grid functions from [`dggal`](https://dggal.org).
+
+    ### Core `dggal_store` Functions
+
+    | Function | Parameters | Description |
+    | :--- | :--- | :--- |
+    | `dggal_store_init` | `(alias, data_root, collection, dggrs, depth, max_refinement_level, group_size, title, description)` | Initialize and register a DGGS datastore under `alias` backed by `data_root/collection` (pass `NULL` for grid parameters to open an existing store). |
+    | `dggal_store_import` | `(alias, source [, bbox, fields, zone_col])` | Table function importing external data from `source` in parallel across worker threads (wrap in `SUM(cells_written)`). |
+    | `dggal_store_read` | `(alias [, level, root_zone, fields, bbox, packets := false])` | Table function querying `alias` at `level`, returning scalar cells (`zone_id`, `zid_text`, `root_zone`, `rz_text`, `depth`, `edge_count`, `sub_idx`, `lat`, `lon`, `x`, `y`, plus stored fields) or `DOUBLE[]` root packets when `packets := true`. |
+    | `dggal_store_write` | `(alias, root_zone, field_name, values)` | Write a `DOUBLE[]` sub-zone value packet for `root_zone` and `field_name` into `alias`. |
+    | `dggal_store_rebuild_overviews` | `(alias)` | Recompute coarser-level overview pyramids across `alias`. |
+    | `dggal_store_info` | `(alias)` | Return `STRUCT(dggrs, depth, max_level, is_vector, fields)` metadata for `alias`. |
+    | `dggal_store_list_roots` | `(alias [, level, bbox, existing])` | Enumerate `(package, base_zone, root_zone)` entries in `alias`. |
+
+    ### Prepared Parameters Inside `dggal_store_import`
+
+    `dggal_store_import` binds per-root-zone prepared parameters inside `source`:
+    - `$rz` (`UBIGINT`) & `$rz_text` (`VARCHAR`): Current root zone integer and textual ID.
+    - `$depth` (`INTEGER`): Sub-zone refinement depth within `$rz`.
+    - `$xmin`, `$ymin`, `$xmax`, `$ymax` (`DOUBLE`): WGS84 bounding box of `$rz`.
+    - `$lons`, `$lats` (`DOUBLE[]`): Vectorized WGS84 centroid arrays for all sub-zones in `$rz`.
+    - `$x`, `$y` (`DOUBLE[]`): Vectorized native DGGRS CRS centroid arrays for all sub-zones in `$rz`.
+
+    See the [dgduck repository](https://github.com/ecere/dgduck) for the complete `dggal` function reference.
