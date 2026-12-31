@@ -17,7 +17,7 @@ repo:
   github: alitrack/duckdb_png
   # Pinned to a commit SHA, not a tag — the community-extensions CI rejects
   # tag refs. Updated on every community PR.
-  ref: 9e39df820dc447706a64def824057c589bdbaab3
+  ref: f2de6bc20a8bf45fed9e5c0c6610afc9cae1e10b
 
 docs:
   hello_world: |
