@@ -1,0 +1,45 @@
+extension:
+  name: software_cost
+  description: What online software costs for a team of a given size, with the page that shows each price and the day it was last seen there
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  maintainers:
+    - LaunchYay
+
+repo:
+  github: LaunchYay/duckdb-software-cost
+  ref: be49694389a73180c49eeb7119673ca0617b52dd
+
+docs:
+  hello_world: |
+    -- What one tool costs as the team grows
+    SELECT name, people, plan, a_month, currency, seen
+    FROM software_cost('pipedrive', [1, 5, 20]);
+
+    -- Every CRM under $100 a month for six people
+    SET VARIABLE crms = (SELECT list(tool) FROM software_tools('small-crm'));
+    SELECT name, plan, a_month, price_from
+    FROM software_cost(getvariable('crms'), 6)
+    WHERE currency = 'USD' AND a_month <= 100
+    ORDER BY a_month;
+  extended_description: |
+    Prices of online software depend on how many people use it, and each maker counts in its own way. This extension
+    gives the sum for your number of people as a table, so you can filter it, pivot it, or join it to your own list of
+    subscriptions.
+
+    | Function | Gives |
+    | --- | --- |
+    | `software_kinds()` | the kinds of software that can be compared |
+    | `software_tools(kind)` | the tools of one kind |
+    | `software_cost(tool, people)` | plan, price a month and a year, currency, the maker's page that shows the price, and the day it was seen. Both arguments take one value or a list |
+    | `software_fit(kind, people)` | the tools of one kind that fit so many people, with the price in words |
+
+    The data comes from the free API of [Skip The Rest](https://skiptherest.com/api), a directory of online software for
+    small teams, and needs no key. The functions are table macros over `read_json`: nothing is requested until a query uses
+    one, and then the names and numbers in that query go to skiptherest.com. Prices stay in the maker's currency.
+    The API takes 120 requests a minute, so store larger answers with `CREATE TABLE ... AS`.
+
+    Skip The Rest makes this extension. Source and more examples:
+    [github.com/LaunchYay/duckdb-software-cost](https://github.com/LaunchYay/duckdb-software-cost).
