@@ -41,7 +41,8 @@ docs:
     changes the filter, then inserts a row to show that the previous snapshot's
     result is no longer used. Run it in an empty working directory.
 
-    A trusted writer can also [publish grouped totals](https://github.com/stacktakt/dejaduck/blob/v0.2.0/docs/summaries.md)
+    In [DejaDuck v0.2.0](https://github.com/stacktakt/dejaduck/releases/tag/v0.2.0),
+    a trusted writer can also [publish grouped totals](https://github.com/stacktakt/dejaduck/blob/v0.2.0/docs/summaries.md)
     for a fresh DuckDB instance to reuse on the same DuckLake snapshot.
     This option requires a locked reader and a new publication after a write.
 
