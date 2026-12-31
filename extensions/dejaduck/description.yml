@@ -11,7 +11,7 @@ extension:
 
 repo:
   github: stacktakt/dejaduck
-  ref: f4d07053c83a292a926ca4f751dc38fa59a4b330
+  ref: 4b01a47800f54debc16954211e22f5e84436cac2
 
 docs:
   hello_world: |
