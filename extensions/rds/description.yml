@@ -12,8 +12,8 @@ extension:
 
 repo:
   github: "alitrack/duckdb_rds"
-  ref: "3ccb4ae56910fa3220dc29fcb05b9cc922efdeb6"
-  variegata: "3ccb4ae56910fa3220dc29fcb05b9cc922efdeb6"
+  ref: "dd0b0b16e6aa2ef5b34569a6216b790a69708d27"
+  variegata: "dd0b0b16e6aa2ef5b34569a6216b790a69708d27"
 
 docs:
   hello_world: |
