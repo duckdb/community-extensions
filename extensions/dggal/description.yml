@@ -1,0 +1,222 @@
+extension:
+  name: dggal
+  description: Discrete Global Grid Systems (DGGS) indexing, geometry, hierarchy, and spatial ML patch templates powered by DGGAL
+  version: 0.1.0
+  language: eC, C
+  build: cmake
+  license: BSD-3-Clause
+  maintainers:
+    - jerstlouis
+
+repo:
+  github: ecere/dgduck
+  ref: 8f8406b5c1d4bd221cf60593c25fd3c3ec23570f
+
+docs:
+  hello_world: |
+    LOAD dggal;
+
+    -- Index a WGS84 point in ISEA3H at level 9, inspect 64-bit zone ID & native 5x6 CRS centroid, and generate WKT
+    SELECT
+       dggal_get_zone_from_wgs84_point('ISEA3H', 9, 45.4215, -75.6972) AS zone_id,
+       format('{:#x}', zone_id) AS zone_id_hex,
+       dggal_get_zone_text_id('ISEA3H', zone_id) AS zid_text,
+       dggal_get_zone_crs_centroid('ISEA3H', zone_id, 0) AS crs_centroid,
+       dggal_get_zone_area('ISEA3H', zone_id) / 1e6 AS area_km2,
+       dggal_get_zone_wgs84_wkt('ISEA3H', zone_id) AS wkt,
+       dggal_get_zone_wgs84_refined_wkt('ISEA3H', zone_id) AS refined_wkt;
+
+    -- Enumerate sub-zones with deterministic sub_idx, WGS84 & 5x6 CRS coordinates, parents, children, and neighbors
+    SELECT
+       sub_idx, zid_text, lat, lon, x, y,
+       dggal_get_zone_text_id('ISEA3H', dggal_get_zone_primary_parent('ISEA3H', zone_id)) AS primary_parent,
+       list_transform(
+          dggal_get_zone_parents('ISEA3H', zone_id),
+          lambda p: dggal_get_zone_text_id('ISEA3H', p)
+       ) AS parents,
+       list_transform(
+          dggal_get_zone_children('ISEA3H', zone_id),
+          lambda c: dggal_get_zone_text_id('ISEA3H', c)
+       ) AS children,
+       list_transform(
+          dggal_get_zone_neighbors('ISEA3H', zone_id),
+          lambda n: dggal_get_zone_text_id('ISEA3H', n)
+       ) AS neighbors
+    FROM dggal_sub_zones('ISEA3H', 'A4-0-A', 2)
+    LIMIT 5;
+
+    -- Match refinement level across different DGGRSs by equal reference zone area
+    SELECT
+       dggal_get_64k_depth('IVEA9R') AS depth,
+       dggal_get_level_from_ref_zone_area('IVEA9R', dggal_get_ref_zone_area('IVEA3H', 13)) AS matching_level;
+
+    -- Pair sub-zones of a root zone as a patch within a training/inference batch,
+    -- attaching continuous azimuthal equidistant embeddings (local_x, local_y, local_r2)
+    -- so attention and set-based models can reason over 2D spatial layout rather than 1D index order
+    SELECT sz.sub_idx, sz.zid_text, sz.lat, sz.lon, tpl.local_x, tpl.local_y, tpl.local_r2
+    FROM dggal_sub_zones('IVEA3H', 'A4-0-A', 4) sz
+    JOIN dggal_patch_template('IVEA3H', 'A4-0-A', 4) tpl ON sz.sub_idx = tpl.sub_idx
+    LIMIT 5;
+
+  extended_description: |
+    The `dggal` extension brings Discrete Global Grid Reference Systems (DGGRS) to DuckDB via the [Discrete Global Grid Abstraction Library (DGGAL)](https://dggal.org).
+
+    It supports 19 DGGRSs across **GNOSIS Global Grid**, **ISEA** (`4R`, `9R`, `3H`, `7H`, `7H_Z7`), **IVEA** (`4R`, `9R`, `3H`, `7H`, `7H_Z7`), **RTEA** (`4R`, `9R`, `3H`, `7H`, `7H_Z7`), **HEALPix**, **HEALPix_NUNIQ**, and **rHEALPix**.
+
+    Core capabilities include fast coordinate-to-zone indexing, hierarchical parent/child/neighbor traversal, zone compaction, WGS84 and native CRS centroids, extents, vertices, WKT polygon generation, and scale- and location-agnostic spatial embeddings (`dggal_patch_template`) for machine learning.
+
+    ### Structural & Definition Functions
+
+    #### Properties of the DGGRS as a Whole
+
+    | Function | Parameters & Return Type | Description |
+    | :--- | :--- | :--- |
+    | `dggal_get_refinement_ratio` | `(dggrs VARCHAR) -> INTEGER` | Grid aperture (refinement factor between consecutive levels) of the DGGRS. |
+    | `dggal_get_max_dggrs_zone_level` | `(dggrs VARCHAR) -> INTEGER` | Highest refinement level representable by a 64-bit zone ID in this DGGRS. |
+    | `dggal_get_max_depth` | `(dggrs VARCHAR) -> INTEGER` | Deepest relative depth permitted when materializing a full list of sub-zones. |
+    | `dggal_get_index_max_depth` | `(dggrs VARCHAR) -> INTEGER` | Deepest relative depth at which sub-zone order indices can be queried and resolved. |
+    | `dggal_get_64k_depth` | `(dggrs VARCHAR) -> INTEGER` | Relative depth at which a typical parent zone contains roughly 64,000 sub-zones. |
+    | `dggal_get_max_children` | `(dggrs VARCHAR) -> INTEGER` | Upper limit on immediate child zones per zone in this DGGRS. |
+    | `dggal_get_max_parents` | `(dggrs VARCHAR) -> INTEGER` | Upper limit on immediate parent zones per zone in this DGGRS. |
+    | `dggal_get_max_neighbors` | `(dggrs VARCHAR) -> INTEGER` | Upper limit on neighboring zones per zone in this DGGRS. |
+    | `dggal_count_zones` | `(dggrs VARCHAR, level INTEGER) -> UBIGINT` | Global count of zones at `level`. |
+
+    #### Properties of a Specific Zone
+
+    | Function | Parameters & Return Type | Description |
+    | :--- | :--- | :--- |
+    | `dggal_get_zone_level` | `(dggrs VARCHAR, zone UBIGINT) -> INTEGER` | Refinement level of `zone`. |
+    | `dggal_get_zone_area` | `(dggrs VARCHAR, zone UBIGINT) -> DOUBLE` | Geodetic surface area of `zone` in square meters. |
+    | `dggal_count_zone_edges` | `(dggrs VARCHAR, zone UBIGINT) -> INTEGER` | Number of boundary edges of `zone`. |
+    | `dggal_count_sub_zones` | `(dggrs VARCHAR, zone UBIGINT, depth INTEGER) -> UBIGINT` | Total sub-zones inside `zone` at relative `depth`. |
+
+    #### Scale / Resolution / Reference Area → Refinement Level
+
+    | Function | Parameters & Return Type | Description |
+    | :--- | :--- | :--- |
+    | `dggal_get_level_from_meters_per_sub_zone` | `(dggrs VARCHAR, meters_per_sub_zone DOUBLE, relative_depth INTEGER) -> INTEGER` | Parent zone refinement level matching a target physical spacing (`meters_per_sub_zone`) at `relative_depth`. |
+    | `dggal_get_level_from_ref_zone_area` | `(dggrs VARCHAR, ref_area DOUBLE) -> INTEGER` | Refinement level whose reference zone area best matches `ref_area` (in square meters). |
+    | `dggal_get_level_from_scale_denominator` | `(dggrs VARCHAR, scale_denominator DOUBLE, relative_depth INTEGER, mm_per_pixel DOUBLE) -> INTEGER` | Parent zone refinement level matching a map `scale_denominator` for `relative_depth` and display pitch `mm_per_pixel`. |
+    | `dggal_get_level_from_pixels_and_extent` | `(dggrs VARCHAR, min_lat DOUBLE, min_lon DOUBLE, max_lat DOUBLE, max_lon DOUBLE, width INTEGER, height INTEGER, relative_depth INTEGER) -> INTEGER` | Parent zone refinement level matching viewport pixel dimensions (`width`, `height`), WGS84 bounding box (in degrees), and `relative_depth`. |
+
+    #### Refinement Level → Scale / Resolution / Reference Area
+
+    | Function | Parameters & Return Type | Description |
+    | :--- | :--- | :--- |
+    | `dggal_get_meters_per_sub_zone_from_level` | `(dggrs VARCHAR, level INTEGER, relative_depth INTEGER) -> DOUBLE` | Physical meters per sub-zone for a parent zone at `level` and `relative_depth`. |
+    | `dggal_get_ref_zone_area` | `(dggrs VARCHAR, level INTEGER) -> DOUBLE` | Reference zone area in square meters at `level`. |
+    | `dggal_get_scale_denominator_from_level` | `(dggrs VARCHAR, level INTEGER, relative_depth INTEGER, mm_per_pixel DOUBLE) -> DOUBLE` | Cartographic scale denominator for a parent zone at `level`, `relative_depth`, and display pitch `mm_per_pixel`. |
+
+    ### Zone Relationship & Topology
+
+    #### Immediate Topological Relationships
+
+    | Function | Parameters & Return Type | Description |
+    | :--- | :--- | :--- |
+    | `dggal_get_zone_parents` | `(dggrs VARCHAR, zone UBIGINT) -> UBIGINT[]` | Immediate parent zones of `zone` at `level - 1`. |
+    | `dggal_get_zone_children` | `(dggrs VARCHAR, zone UBIGINT) -> UBIGINT[]` | Immediate child zones of `zone` at `level + 1`. |
+    | `dggal_get_zone_neighbors` | `(dggrs VARCHAR, zone UBIGINT) -> UBIGINT[]` | Neighboring zones adjacent to `zone` at the same refinement level. |
+    | `dggal_get_zone_neighbors` | `(dggrs VARCHAR, zone UBIGINT, typed BOOLEAN) -> STRUCT(zone UBIGINT, type INTEGER)[]` | Neighboring zones adjacent to `zone` at the same refinement level, including direction/adjacency type codes. |
+    | `dggal_get_zone_primary_parent` | `(dggrs VARCHAR, zone UBIGINT) -> UBIGINT` | Primary parent zone of `zone` (or `NULL` at level 0). |
+
+    #### Special Topological Relationships
+
+    | Function | Parameters & Return Type | Description |
+    | :--- | :--- | :--- |
+    | `dggal_get_zone_centroid_parent` | `(dggrs VARCHAR, zone UBIGINT) -> UBIGINT` | Parent zone of `zone` that is itself a centroid child (where supported). |
+    | `dggal_get_zone_centroid_child` | `(dggrs VARCHAR, zone UBIGINT) -> UBIGINT` | Centroid child zone of `zone` at `level + 1` (where supported). |
+    | `dggal_is_zone_centroid_child` | `(dggrs VARCHAR, zone UBIGINT) -> BOOLEAN` | Check whether `zone` is the centroid child of a parent zone. |
+
+    #### Topological Queries
+
+    | Function | Parameters & Return Type | Description |
+    | :--- | :--- | :--- |
+    | `dggal_are_zones_neighbors` | `(dggrs VARCHAR, a UBIGINT, b UBIGINT) -> BOOLEAN` | Check whether zones `a` and `b` are neighbors. |
+    | `dggal_are_zones_siblings` | `(dggrs VARCHAR, a UBIGINT, b UBIGINT) -> BOOLEAN` | Check whether zones `a` and `b` are siblings sharing a parent. |
+    | `dggal_do_zones_overlap` | `(dggrs VARCHAR, a UBIGINT, b UBIGINT) -> BOOLEAN` | Check whether zones `a` and `b` overlap spatially. |
+    | `dggal_does_zone_contain` | `(dggrs VARCHAR, haystack UBIGINT, needle UBIGINT) -> BOOLEAN` | Check whether `haystack` contains `needle`. |
+    | `dggal_is_zone_contained_in` | `(dggrs VARCHAR, needle UBIGINT, haystack UBIGINT) -> BOOLEAN` | Check whether `needle` is contained within `haystack`. |
+    | `dggal_is_zone_ancestor_of` | `(dggrs VARCHAR, ancestor UBIGINT, descendant UBIGINT, max_depth INTEGER) -> BOOLEAN` | Check whether `ancestor` is an ancestor of `descendant` within `max_depth`. |
+    | `dggal_is_zone_descendant_of` | `(dggrs VARCHAR, descendant UBIGINT, ancestor UBIGINT, max_depth INTEGER) -> BOOLEAN` | Check whether `descendant` is a descendant of `ancestor` within `max_depth`. |
+    | `dggal_is_zone_immediate_parent_of` | `(dggrs VARCHAR, parent UBIGINT, child UBIGINT) -> BOOLEAN` | Check whether `parent` is an immediate parent of `child`. |
+    | `dggal_is_zone_immediate_child_of` | `(dggrs VARCHAR, child UBIGINT, parent UBIGINT) -> BOOLEAN` | Check whether `child` is an immediate child of `parent`. |
+    | `dggal_zone_has_sub_zone` | `(dggrs VARCHAR, haystack UBIGINT, needle UBIGINT) -> BOOLEAN` | Check whether `haystack` has `needle` as a sub-zone. |
+
+    #### Zone Compaction
+
+    | Function | Parameters & Return Type | Description |
+    | :--- | :--- | :--- |
+    | `dggal_compact_zones` | `(dggrs VARCHAR, zones UBIGINT[]) -> UBIGINT[]` | Compact a list of zones by recursively replacing a complete set of children of a parent zone with that parent zone. |
+
+    #### Sub-Zone Listing & Deterministic Order Index Conversion
+
+    | Function | Parameters & Return Type | Description |
+    | :--- | :--- | :--- |
+    | `dggal_get_sub_zones` | `(dggrs VARCHAR, zone UBIGINT, depth INTEGER) -> UBIGINT[]` | Sub-zones of `zone` at relative `depth` in deterministic order. |
+    | `dggal_sub_zones` | `(dggrs VARCHAR, zone ANY, depth INTEGER) -> TABLE(zone_id UBIGINT, zid_text VARCHAR, root_zone UBIGINT, rz_text VARCHAR, depth INTEGER, edge_count INTEGER, sub_idx INTEGER, lat DOUBLE, lon DOUBLE, x DOUBLE, y DOUBLE)` | Table function streaming sub-zones of `zone` at relative `depth` in deterministic order with text IDs, indices, and coordinates. |
+    | `dggal_patch_template` | `(dggrs VARCHAR, zone ANY, depth INTEGER) -> TABLE(edge_count INTEGER, sub_idx INTEGER, local_x DOUBLE, local_y DOUBLE, local_r2 DOUBLE)` | Table function returning normalized local azimuthal equidistant coordinates (`local_x`, `local_y` in `[-1, 1]`) and squared radial distance (`local_r2 = local_x² + local_y²`) for sub-zones of `zone` at `depth` as scale- and location-agnostic spatial embeddings. |
+    | `dggal_get_first_sub_zone` | `(dggrs VARCHAR, parent UBIGINT, relative_depth INTEGER) -> UBIGINT` | First sub-zone of `parent` at `relative_depth` according to the deterministic order of sub-zones. |
+    | `dggal_get_sub_zone_at_index` | `(dggrs VARCHAR, parent UBIGINT, relative_depth INTEGER, index BIGINT) -> UBIGINT` | Sub-zone at zero-based `index` and `relative_depth` for `parent` in deterministic order. |
+    | `dggal_get_sub_zone_index` | `(dggrs VARCHAR, parent UBIGINT, sub_zone UBIGINT) -> BIGINT` | Zero-based index of `sub_zone` within `parent`'s sub-zones in deterministic order (`-1` if not found). |
+
+    #### Sub-Zone Centroids
+
+    | Function | Parameters & Return Type | Description |
+    | :--- | :--- | :--- |
+    | `dggal_get_sub_zone_wgs84_centroids` | `(dggrs VARCHAR, zone ANY, relative_depth INTEGER) -> STRUCT(lat DOUBLE, lon DOUBLE)[]` | Centroids in WGS84 geodetic coordinates (`lat`, `lon` in degrees) for all sub-zones of `zone` at `relative_depth` in deterministic order. |
+    | `dggal_get_sub_zone_crs_centroids` | `(dggrs VARCHAR, zone ANY, relative_depth INTEGER) -> STRUCT(x DOUBLE, y DOUBLE)[]` | Centroids in the DGGRS native CRS (`x`, `y`) for all sub-zones of `zone` at `relative_depth` in deterministic order. |
+
+    ### Zone Geometry & CRS
+
+    #### CRS Construction
+
+    | Function | Parameters & Return Type | Description |
+    | :--- | :--- | :--- |
+    | `dggal_crs` | `(registry INTEGER, code UINTEGER, h INTEGER) -> UBIGINT` | Construct a packed 64-bit `CRS` identifier from authority `registry`, `code`, and optional elevation flag `h`. |
+
+    #### Centroids & Extents
+
+    | Function | Parameters & Return Type | Description |
+    | :--- | :--- | :--- |
+    | `dggal_get_zone_wgs84_centroid` | `(dggrs VARCHAR, zone UBIGINT) -> STRUCT(lat DOUBLE, lon DOUBLE)` | Centroid of `zone` in WGS84 geodetic coordinates (`lat`, `lon` in degrees). |
+    | `dggal_get_zone_crs_centroid` | `(dggrs VARCHAR, zone UBIGINT, crs UBIGINT) -> STRUCT(x DOUBLE, y DOUBLE)` | Centroid of `zone` in `crs` (`0` uses the DGGRS native CRS). |
+    | `dggal_get_zone_wgs84_extent` | `(dggrs VARCHAR, zone UBIGINT) -> STRUCT(min_lat DOUBLE, min_lon DOUBLE, max_lat DOUBLE, max_lon DOUBLE)` | Bounding extent of `zone` in WGS84 geodetic coordinates (`min_lat`, `min_lon`, `max_lat`, `max_lon` in degrees). |
+    | `dggal_get_zone_crs_extent` | `(dggrs VARCHAR, zone UBIGINT, crs UBIGINT) -> STRUCT(min_x DOUBLE, min_y DOUBLE, max_x DOUBLE, max_y DOUBLE)` | Bounding extent of `zone` in `crs` (`0` uses the DGGRS native CRS). |
+
+    #### Base & Refined Vertices and WKT
+
+    | Function | Parameters & Return Type | Description |
+    | :--- | :--- | :--- |
+    | `dggal_get_zone_wgs84_vertices` | `(dggrs VARCHAR, zone UBIGINT) -> STRUCT(lat DOUBLE, lon DOUBLE)[]` | Primary boundary vertices of `zone` in WGS84 geodetic coordinates (`lat`, `lon` in degrees). |
+    | `dggal_get_zone_wgs84_refined_vertices` | `(dggrs VARCHAR, zone UBIGINT[, edge_refinement INTEGER]) -> STRUCT(lat DOUBLE, lon DOUBLE)[]` | Boundary vertices of `zone` in WGS84 geodetic coordinates (in degrees), refined with intermediate edge points (`edge_refinement` is optional and defaults to `0` for automatic refinement; behavior for non-zero values is undefined, so omit or pass `0`). |
+    | `dggal_get_zone_crs_vertices` | `(dggrs VARCHAR, zone UBIGINT, crs UBIGINT) -> STRUCT(x DOUBLE, y DOUBLE)[]` | Primary boundary vertices of `zone` in `crs` (`0` uses the DGGRS native CRS). |
+    | `dggal_get_zone_refined_crs_vertices` | `(dggrs VARCHAR, zone UBIGINT, crs UBIGINT[, edge_refinement INTEGER]) -> STRUCT(x DOUBLE, y DOUBLE)[]` | Boundary vertices of `zone` in `crs` (`0` uses the DGGRS native CRS), refined with intermediate edge points (`edge_refinement` is optional and defaults to `0` for automatic refinement; behavior for non-zero values is undefined, so omit or pass `0`). |
+    | `dggal_get_zone_wgs84_wkt` | `(dggrs VARCHAR, zone UBIGINT) -> VARCHAR` | WGS84 `POLYGON` Well-Known Text (WKT) geometry of `zone` (`lon lat` axis order) from its primary boundary vertices, with centroid-centered longitude wrapping and counter-clockwise exterior ring winding. |
+    | `dggal_get_zone_wgs84_refined_wkt` | `(dggrs VARCHAR, zone UBIGINT[, edge_refinement INTEGER]) -> VARCHAR` | WGS84 `POLYGON` Well-Known Text (WKT) geometry of `zone` (`lon lat` axis order) from its refined boundary vertices (`edge_refinement` is optional and defaults to `0` for automatic refinement; behavior for non-zero values is undefined, so omit or pass `0`). |
+    | `dggal_get_zone_wgs84_wkb` | `(dggrs VARCHAR, zone UBIGINT) -> BLOB` | WGS84 `POLYGON` Well-Known Binary (WKB) geometry of `zone` (`lon lat` axis order, little-endian) from its primary boundary vertices, with centroid-centered longitude wrapping and counter-clockwise exterior ring winding. |
+    | `dggal_get_zone_wgs84_refined_wkb` | `(dggrs VARCHAR, zone UBIGINT[, edge_refinement INTEGER]) -> BLOB` | WGS84 `POLYGON` Well-Known Binary (WKB) geometry of `zone` (`lon lat` axis order, little-endian) from its refined boundary vertices (`edge_refinement` is optional and defaults to `0` for automatic refinement; behavior for non-zero values is undefined, so omit or pass `0`). |
+
+    ### Zone Lookup & Extent Listing
+
+    #### Text / 64-bit Integer Zone Identifier Conversion
+
+    | Function | Parameters & Return Type | Description |
+    | :--- | :--- | :--- |
+    | `dggal_get_zone_from_text_id` | `(dggrs VARCHAR, zone_id VARCHAR) -> UBIGINT` | Decode a textual zone identifier (e.g., `'A4-0-A'`) into its 64-bit `UBIGINT` zone ID. |
+    | `dggal_get_zone_text_id` | `(dggrs VARCHAR, zone UBIGINT) -> VARCHAR` | Encode a 64-bit `UBIGINT` zone ID into its textual identifier. |
+
+    #### Zone from Point
+
+    | Function | Parameters & Return Type | Description |
+    | :--- | :--- | :--- |
+    | `dggal_get_zone_from_wgs84_point` | `(dggrs VARCHAR, level INTEGER, lat DOUBLE, lon DOUBLE) -> UBIGINT` | Zone at `level` containing the WGS84 coordinates `(lat, lon)` in degrees. |
+    | `dggal_get_zone_from_crs_point` | `(dggrs VARCHAR, level INTEGER, crs UBIGINT, x DOUBLE, y DOUBLE) -> UBIGINT` | Zone at `level` containing the coordinates `(x, y)` in `crs` (`0` uses the DGGRS native CRS). |
+
+    #### Listing Zones
+
+    | Function | Parameters & Return Type | Description |
+    | :--- | :--- | :--- |
+    | `dggal_zones` | `(dggrs VARCHAR, level INTEGER[, bbox DOUBLE[], compact BOOLEAN]) -> TABLE(zone_id UBIGINT, zid_text VARCHAR, level INTEGER, edge_count INTEGER, lat DOUBLE, lon DOUBLE, x DOUBLE, y DOUBLE)` | Table function streaming zones of `dggrs` at `level`, optionally filtered by WGS84 `bbox := [min_lat, min_lon, max_lat, max_lon]` and compacted with `compact := true` (default `false`). |
+    | `dggal_list_zones` | `(dggrs VARCHAR, level INTEGER[, bbox DOUBLE[]]) -> UBIGINT[]` | All global zones at `level`, or zones intersecting the optional WGS84 bounding box `[min_lat, min_lon, max_lat, max_lon]`. |
+
+    For full documentation and examples, see the [dgduck repository](https://github.com/ecere/dgduck).
