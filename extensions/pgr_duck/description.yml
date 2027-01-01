@@ -1,7 +1,7 @@
 extension:
   name: pgr_duck
   description: pgRouting's graph algorithms in DuckDB, built from pgRouting's own C++ sources (unofficial port)
-  version: 0.6.0
+  version: 0.6.1
   language: C++
   build: cmake
   license: GPL-2.0-or-later
@@ -14,8 +14,8 @@ extension:
 
 repo:
   github: sanak/pgr_duck
-  # v0.6.0 (DuckDB v2.0.1)
-  ref: d6b6187abe56936a61a4abf9834a264fc7753d33
+  # v0.6.1 (DuckDB v2.0.1)
+  ref: 29e03099bd29f47b8e5b4e0ffcb5699c1d7351a2
 
 docs:
   hello_world: |
