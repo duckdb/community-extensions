@@ -1,0 +1,79 @@
+extension:
+  name: skarve
+  description: Exact fractional-coverage raster zonal statistics, point sampling, SKV snapshots, and GeoParquet 2.0 queries in DuckDB SQL — zero GDAL, zero PROJ, zero C++
+  version: 0.1.0
+  language: Rust
+  build: cargo
+  license: Apache-2.0
+  excluded_platforms: "windows_amd64_mingw;windows_amd64_rtools;linux_amd64_musl;linux_arm64_musl;wasm_mvp;wasm_eh;wasm_threads"
+  requires_toolchains: "rust;python3"
+  maintainers:
+    - FlorentCf
+
+repo:
+  github: FlorentCf/skarve
+  ref: 6e78f7bc8b6d7f2562f4a8b5da2e2d442df1d9fe
+  variegata: 6e78f7bc8b6d7f2562f4a8b5da2e2d442df1d9fe
+  build_directory: extensions/duckdb
+
+docs:
+  hello_world: |
+    LOAD skarve;
+
+    -- Inspect any local or remote GeoTIFF, COG, SKV, or Zarr raster
+    SELECT band, width, height, crs, scalar_type, nodata
+    FROM skarve_raster_info('elevation.tif');
+
+    -- Exact fractional-coverage zonal stats directly on DuckDB 2.0 native GEOMETRY columns
+    -- Works WITH or WITHOUT `LOAD spatial`!
+    SELECT
+        id,
+        unnest(skarve_zonal(geom, 'elevation.tif')),
+        skarve_median(geom, 'elevation.tif') AS median_elev
+    FROM parcels;
+
+    -- Arbitrary statistics as MAP(VARCHAR, DOUBLE) or multi-band MAP(BIGINT, DOUBLE)
+    SELECT
+        id,
+        skarve_zonal_map(geom, 'landcover.tif', 'mean,median,p90,std,variety') AS stats,
+        skarve_zonal_bands(geom, 'sentinel_12band.tif', 'mean', '2,3,4,8') AS bands
+    FROM parcels;
+
+    -- Vectorized point-on-raster sampling
+    SELECT id, skarve_sample(pt, 'elevation.tif') AS elev
+    FROM sensors;
+
+    -- Multi-core zonal stats from GeoParquet / GeoPackage / GeoJSON / Shapefile
+    SELECT zone_index, name, count, mean, median, p90
+    FROM skarve_zonal_stats(
+        'counties.parquet',
+        's3://bucket/elevation.tif',
+        stats := 'count,mean,median,p90',
+        include := 'name'
+    );
+  extended_description: |
+    `skarve` brings exact fractional-coverage raster zonal statistics, vectorized
+    point-on-raster sampling, lossless SKV hierarchical snapshots, persistent SKZP v2
+    zone plans, pure-Rust CRS reprojection, and standalone GeoParquet 2.0 spatial queries
+    directly into DuckDB SQL.
+
+    Built in pure Rust + a thin C11 DuckDB C Extension API (`v1.5.6`) bridge with
+    **zero GDAL, zero PROJ, zero GEOS, zero C++, and zero GPL/LGPL dependencies**.
+    Compatible with DuckDB `1.5.6` and `2.0.x` native `GEOMETRY('<CRS>')` columns,
+    with or without `LOAD spatial`.
+
+    **29 SQL Functions:**
+    - **Vectorized zonal scalars (11):** `skarve_zonal` (`STRUCT`), `skarve_zonal_map` (`MAP(VARCHAR, DOUBLE)`), `skarve_zonal_bands` (`MAP(BIGINT, DOUBLE)`), `skarve_zonal_json`, `skarve_stat`, `skarve_sum`, `skarve_mean`, `skarve_min`, `skarve_max`, `skarve_count`, `skarve_median`
+    - **Vectorized point sampling (2):** `skarve_sample`, `skarve_sample_bands`
+    - **Inspection & diagnostics (6):** `skarve_version`, `skarve_raster_info`, `skarve_read_pixels`, `skarve_stats_list`, `skarve_cache_info`, `skarve_cache_clear`
+    - **Multi-core zonal stats & persistent `SKZP` v2 plans (3):** `skarve_zonal_stats`, `skarve_prepare_zones`, `skarve_apply_plan`
+    - **Lossless `SKV` snapshots & 0-RTT remote `SKHD` headers (3):** `skarve_compile_skv`, `skarve_verify_skv`, `skarve_export_header`
+    - **Pure-Rust CRS utilities (2):** `skarve_crs_equal`, `skarve_crs_normalize`
+    - **Standalone GeoParquet 2.0 / 1.x vector engine (2):** `skarve_geoparquet_info`, `skarve_query_geoparquet`
+
+    **6 Session Settings (`SET skarve_*`):**
+    `skarve_threads`, `skarve_reproject`, `skarve_invalid`, `skarve_cache_readers`,
+    `skarve_header_cache_dir`, `skarve_allow_http`.
+
+    See the [Skarve DuckDB Extension README](https://github.com/FlorentCf/skarve/tree/main/extensions/duckdb)
+    for full documentation and benchmarks.
