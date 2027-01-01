@@ -1,7 +1,7 @@
 extension:
   name: tsql
   description: "T-SQL for DuckDB: SQL Server queries DuckDB as a linked server, and DuckDB runs T-SQL."
-  version: "0.1.2"
+  version: "0.1.3"
   language: "C++"
   build: "cmake"
   licence: "BUSL-1.1"
@@ -12,8 +12,8 @@ extension:
 
 repo:
   github: "hugr-lab/duckdb-tsql"
-  # v0.1.2 - the commit the tag v0.1.2 points at (a SHA rather than the tag name: a tag can be moved)
-  ref: bf8b66e64d3c9f7b745a990bcd0366eb1a228a18
+  # v0.1.3 - the commit the tag v0.1.3 points at (a SHA rather than the tag name: a tag can be moved)
+  ref: e1001b573bddf3efcf02aa9f2924b2449c7cdc70
 
 docs:
   hello_world: |
