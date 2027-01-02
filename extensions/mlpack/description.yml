@@ -13,8 +13,8 @@ extension:
 repo:
   github: eddelbuettel/duckdb-mlpack
   andium: 8437d78423e3cfc65f9226606908b301c2314710
-  ref: 8437d78423e3cfc65f9226606908b301c2314710
-
+  ref: de96958032489b6c27cff4b8a2db35ef964c839a
+  
 docs:
   hello_world: |
     -- Perform adaBoost (using weak learner 'Perceptron' by default)
