@@ -1,0 +1,43 @@
+extension:
+  name: dbtbench
+  version: 0.1.0
+  description: Your dbt project, open in DuckDB. Query, look into, change and compare its models in SQL, without building them first
+  language: C++
+  build: cmake
+  license: BSL 1.1
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_mingw;windows_amd64_rtools"
+  maintainers:
+    - jrosskopf
+repo:
+  github: DataZooDE/datazoo-dbtbench
+  ref: "8d6908528d5b94c7fed929475298b8ee85f08bb6"
+docs:
+  hello_world: |
+    -- A dbt project, and what PUBLISH PROJECT kept of its last production run
+    OPEN PROJECT 'shop' PUBLISHED 'published';
+
+    -- Edit a model in any editor. Which models does that touch, and which rows are different now?
+    SELECT model, state, reason FROM bench_models() WHERE state <> 'published';
+    COMPARE PROJECT;
+    FROM bench_compare_rows('orders');
+
+    -- Where does this number come from, and who would notice a change?
+    DESCRIBE MODEL customers COLUMN revenue;
+    SHOW USES OF MODEL orders COLUMN amount;
+  extended_description: |
+    For dbt projects on DuckDB or DuckLake. The extension reads the project's files as they are now and calculates only the
+    models that an edit touches. It compares them with the last production run, per model, column and row, and dbt
+    does not run for it. What it cannot calculate as dbt would, it does not calculate, and says why.
+
+    It also shows the rows of a model after every join, condition and group, follows a column back to its source field, and
+    changes models as drafts. `VERIFY DRAFT` (Linux only) lets the project's own dbt build and test a draft on a private copy, and
+    `APPLY DRAFT` writes it into the project.
+
+    For dbt 2 in its open source edition, dbt-oss, and tested with DuckDB 2.0.1. A Claude Code plugin is in the repository.
+
+    It sends anonymous usage telemetry to DataZoo: that it was loaded and which of its functions were called, nothing of
+    your project, queries or rows. `DO_NOT_TRACK=1` switches it off. TELEMETRY.md in the repository says what is in it.
+
+    dbt is a trademark of dbt Labs. dbtbench is not theirs, and is not connected with them.
+
+    Documentation: https://github.com/DataZooDE/datazoo-dbtbench
