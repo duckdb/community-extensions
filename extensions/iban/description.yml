@@ -1,7 +1,7 @@
 extension:
   name: iban
   description: Validate IBANs and extract their bank and branch identifiers
-  version: 0.2.0
+  version: 0.2.1
   language: Rust
   build: cargo
   license: MIT
@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: ericqu/duckdb_iban
-  ref: 3354728556bf4feb1d662df284c66e7e3de8c422
+  ref: 3b15dfc4d2893a8d499e2b01c013b2d425b16e9b
 
 docs:
   hello_world: |
@@ -34,10 +34,12 @@ docs:
     FROM (SELECT iban, iban_parse(iban) AS p FROM payments);
     ```
 
-    IBANs are expected in electronic format (upper case, no spaces). Normalize other input first:
+    IBANs are expected in electronic format, without spaces. Upper and lower case are different: the
+    country code must be in upper case, and lower case letters are valid only where the registry
+    allows them for the country. Remove the spaces of the print format first:
 
     ```sql
-    SELECT iban_is_valid(upper(replace('de44 5001 0517 5407 3249 31', ' ', '')));
+    SELECT iban_is_valid(replace('DE44 5001 0517 5407 3249 31', ' ', ''));
     ```
 
     A valid IBAN is well formed; this does not tell whether the account exists. The validation
