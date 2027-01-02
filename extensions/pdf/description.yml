@@ -18,7 +18,7 @@ extension:
 
 repo:
   github: asubbarao/duckdb-pdf
-  ref: e9b094613d1e3f954f851c8ffea20dea457eb74d
+  ref: 0756f91effdb74b18e75dfbb9639ee379dfa3a67
 
 docs:
   hello_world: |
@@ -47,10 +47,12 @@ docs:
     **Everything PDF, in SQL** — Poppler, Tesseract (OCR) and qpdf,
     statically linked; Apple Vision on macOS. Paths or globs; no external tools
     at runtime for core ops. Full docs and recipes:
-    [API reference](https://github.com/asubbarao/duckdb-pdf/blob/e9b094613d1e3f954f851c8ffea20dea457eb74d/README.md) and
-    [cookbook](https://github.com/asubbarao/duckdb-pdf/blob/e9b094613d1e3f954f851c8ffea20dea457eb74d/COOKBOOK.md).
+    [API reference](https://github.com/asubbarao/duckdb-pdf/blob/0756f91effdb74b18e75dfbb9639ee379dfa3a67/README.md) and
+    [cookbook](https://github.com/asubbarao/duckdb-pdf/blob/0756f91effdb74b18e75dfbb9639ee379dfa3a67/COOKBOOK.md).
 
-    **New in 0.12.0** — A photo of a page is flattened before it is read, and a
+    **New in 0.12.0** — `read_pdf(file, ocr := true)` needs no other option: the best
+    engine reads (Apple Vision on a Mac, Tesseract elsewhere), what no word covers is
+    read again, and `ocr_unread` says what is left. A photo of a page is flattened before it is read, and a
     table drawn on a scan comes row by row. Apple Vision gives more:
     `image_document` reads a page with its tables, lists, amounts and dates
     (macOS 26), `image_barcodes` says what a code holds (GTIN, batch and expiry of a
@@ -84,7 +86,7 @@ docs:
     **API (0.9.0)** — a small set of functions replaced the earlier separate entry
     points. `read_pdf_elements` and `pdf_to_text` still work; the other old names
     are gone. See the
-    [migration table](https://github.com/asubbarao/duckdb-pdf/blob/e9b094613d1e3f954f851c8ffea20dea457eb74d/README.md#migration).
+    [migration table](https://github.com/asubbarao/duckdb-pdf/blob/0756f91effdb74b18e75dfbb9639ee379dfa3a67/README.md#migration).
     This source targets DuckDB 2.0.0 and 2.0.1.
 
     **Discover functions** — `duckdb_functions()` exposes parameter names,
