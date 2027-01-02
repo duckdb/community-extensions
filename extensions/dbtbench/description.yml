@@ -1,6 +1,6 @@
 extension:
   name: dbtbench
-  version: 0.1.0
+  version: 2027.01.02
   description: Your dbt project, open in DuckDB. Query, look into, change and compare its models in SQL, without building them first
   language: C++
   build: cmake
@@ -10,7 +10,7 @@ extension:
     - jrosskopf
 repo:
   github: DataZooDE/datazoo-dbtbench
-  ref: "8d6908528d5b94c7fed929475298b8ee85f08bb6"
+  ref: "9f2a804ac51f31ffeb73fdc9ff0fef7a02979116"
 docs:
   hello_world: |
     -- A dbt project, and what PUBLISH PROJECT kept of its last production run
