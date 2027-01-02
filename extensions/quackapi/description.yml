@@ -1,13 +1,4 @@
 # Community-extensions submission descriptor for the `quackapi` extension.
-# Keep the root and packaging/description.yml copies identical.
-# Release candidate descriptor; editing this file does not publish the CDN package.
-#
-# Submit:
-#   1. Fork https://github.com/duckdb/community-extensions
-#   2. Copy this file to extensions/quackapi/description.yml
-#   3. Set repo.ref to the exact git SHA of the release commit (no merge markers)
-#   4. Open a pull request against duckdb/community-extensions
-#
 # Schema: https://duckdb.org/community_extensions/documentation.html
 
 extension:
@@ -16,7 +7,7 @@ extension:
     FastAPI-class HTTP framework inside DuckDB — CREATE ROUTE turns SQL into
     typed, validated endpoints; one process is DB + HTTP (+ PDF/renderer via
     companion extensions).
-  version: 0.3.0
+  version: 0.4.1
   language: C++
   build: cmake
   license: MIT
@@ -29,8 +20,8 @@ extension:
 
 repo:
   github: asubbarao/quackapi
-  # Pin to the packaging commit SHA (set by release engineer; never a branch).
-  ref: a5da62e6d1daafc2d6bcbd22c5e7d60d4c2d8743
+  # The release commit on main. Never a branch.
+  ref: d8dbea689c925ffe2e3c70b389e0fc4c54c00f1e
   # Preserve the community registry's pre-2.0 compatibility build.
   variegata: 9da900bcaa1da48b64dbcab5cc3470c849b851a0
 
@@ -121,7 +112,8 @@ docs:
 
     - **Auth:** `CREATE AUTH … AS API_KEY | JWT …` with a shared secret (HS256) or an
       identity provider's tokens (RS256, ES256), and browser sign-in through OpenID
-      Connect. `REQUIRE` on routes, groups, streams and WebSockets,
+      Connect or GitHub. `AS OAUTH SERVER` signs AI assistants in without an identity
+      provider. `REQUIRE` on routes, groups, streams and WebSockets,
       `quackapi_add_api_key`, `quackapi_auths`, claims as
       `$claims_*`. JWT verify is self-contained (DuckDB-bundled mbedtls +
       `json_*` claims) — does not depend on community `crypto` (that extension
@@ -135,7 +127,14 @@ docs:
     - **Answers:** `CACHE` with ETags, `PAGINATE BY`, `CREATE STATIC` folders and
       `CREATE HOOK … ON START | ON STOP`.
     - **Queue:** `CREATE QUEUE`, `quackapi_enqueue/dequeue/ack/nack`, table
-      `quackapi_jobs` (broker-less; compose `cronjob` for workers).
+      `quackapi_jobs` (broker-less). `WITH (run = 'sql')` runs the queued SQL itself.
+    - **More than a query:** `quackapi_run` runs a program without a shell,
+      `quackapi_fetch` calls another service, `quackapi_fetch_events` passes its answer on
+      while it arrives, and `quackapi_openapi_macros` turns an OpenAPI document into SQL
+      functions. `CREATE LANE` keeps all of them to a rate limit.
+    - **Uploads:** `PARAM … FILE` on disk, and `BODY CSV | NDJSON | PARQUET | ARROW` as rows.
+    - **Reload:** `quackapi_serve(8000, reload := 'app.sql')` follows the SQL file.
+    - **Mounts:** `CREATE MOUNT` puts other HTTP servers behind the same port.
     - **Streams:** `CREATE STREAM … GET '/path' AS <select>` polls SQL as SSE.
       `CREATE STREAM … WS` supports WebSocket push or replies per `$message`.
     - **Policies:** `CREATE ROW ACCESS POLICY` / `CREATE MASKING POLICY` +
@@ -154,11 +153,11 @@ docs:
       They return AST-derived rows, not executable handler translations.
     - **Composition:** native readers handle remote files; `http_request` handles
       arbitrary GET responses; DuckDB `postgres` ATTACH handles PostgreSQL.
-      Legacy GET helpers, custom pg_dsn execution and Quack auth adapters are removed.
+      Custom pg_dsn execution and Quack auth adapters are removed.
 
     ## Platforms & build
 
-    Targets **DuckDB v2.0.0**. C++17; uses DuckDB-bundled **httplib** and
+    Works with **DuckDB v2.0.0 and v2.0.1**. C++17; uses DuckDB-bundled **httplib** and
     **mbedtls**, plus vendored **nanoarrow IPC** (no vcpkg, no libcurl, no
     separately installed Arrow extension). CI builds linux/macOS/windows_amd64;
     excludes wasm and Windows MinGW/rtools/arm64.
@@ -168,17 +167,19 @@ docs:
     - DuckDB single-writer / file concurrency — not high-write multi-tenant OLTP.
     - Serve leaves DuckDB's memory limit unchanged unless `memory_limit` or
       `quackapi_memory_limit` is supplied.
-    - Uploads default to 8 MiB. Server `max_request_bytes` sets the hard ceiling
+    - Uploads kept in memory default to 8 MiB; a `PARAM … FILE` goes to disk and can be
+      gigabytes. Server `max_request_bytes` sets the hard ceiling
       (maximum 1 GiB); route `WITH (max_request_bytes = …)` opts into a larger
       upload within it. Raising only the server ceiling leaves routes at 8 MiB.
     - No HTTPS in the server: put Caddy or nginx in front. No SAML.
     - `cancel_on_disconnect := true` opts into route-query/plain-HTTP POST
       cancellation. HTTPS remains backend-limited; remote jobs need their own
-      cancellation APIs. POST waits for a complete upstream response.
+      cancellation APIs. `quackapi_fetch_events` streams from `http://` addresses only.
+    - `quackapi_run` works on Linux and macOS, not on Windows.
     - Routes live in memory unless saved: `quackapi_save()` keeps them in the database
       file and `quackapi_serve(…, restore := true)` brings them back. Queue jobs persist
       in `quackapi_jobs`.
 
     Full reference: https://github.com/asubbarao/quackapi  
     Migration notes: https://github.com/asubbarao/quackapi/blob/main/docs/MIGRATION.md
-    Community page source: https://github.com/asubbarao/quackapi/blob/main/docs/community-page.md
+    Changes: https://github.com/asubbarao/quackapi/blob/main/CHANGELOG.md
