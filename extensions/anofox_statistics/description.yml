@@ -4,10 +4,11 @@ extension:
   language: C++
   build: cmake
   license: BSL 1.1
+  excluded_platforms: "wasm_threads"
   maintainers:
     - sipemu
   requires_toolchains: rust
 repo:
   github: DataZooDE/anofox-statistics
-  ref: 828f5762daf16308e6477676e9081b1cc6f120a3
-  variegata: 828f5762daf16308e6477676e9081b1cc6f120a3
+  ref: 1798392aa2e149b733cd637d0364d77822f66f5e
+  variegata: 1798392aa2e149b733cd637d0364d77822f66f5e

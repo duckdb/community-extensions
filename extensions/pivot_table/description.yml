@@ -1,19 +1,22 @@
 extension:
   name: pivot_table
   description: Provides a spreadsheet-style pivot_table function
-  version: 0.0.3
-  language: C++
+  version: 0.1.0
+  language: SQL & C++
   build: cmake
   license: MIT
+  requires_toolchains: "python3"
   maintainers:
     - Alex-Monahan
 
 repo:
   github: Alex-Monahan/pivot_table
-  ref: 9852c3ad9af74f4aeb61f7140bd6220fd08fa0c5
+  ref: b6b168a4b0f58ecf63c77af8debdbb534980ae5b
 
 docs:
   hello_world: |
     FROM pivot_table(['duckdb_databases'], [], ['database_name'], [], []);
   extended_description: |
-    This extension, pivot_table, allow you to pivot your data using a spreadsheet-like pivot API. It is also similar to the Pandas pivot_table function. It does this solely through SQL macros - there are no C++ functions as a part of this extension.
+    This extension, pivot_table, allows you to pivot your data using a spreadsheet-like pivot API. It is also similar to the Pandas pivot_table function. It does this solely through SQL macros, which are registered through the DuckDB C extension API.
+
+    It supports row and column subtotals and grand totals (aggregated from the raw data, so averages and distinct counts are correct at every level), sorting by row fields or calculated columns, and filters. When pivoting columns outward, first compute the values to pivot out with `SET VARIABLE pivot_table_column_values = pivot_table_column_values(['my_table'], ['my_column'], []);`. See the README for details and examples.

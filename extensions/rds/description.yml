@@ -1,0 +1,56 @@
+extension:
+  name: "rds"
+  description: "Read and export R .rds files as SQL tables: read_rds() data frames, rds_info() type/class, rds_extract() named vector, rds_at() nested list/matrix/attribute paths, and COPY TO RDS — no R or Python runtime required"
+  version: "0.2.1"
+  language: "Rust"
+  build: "cargo"
+  license: "MIT"
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;linux_amd64_musl;windows_amd64_rtools;windows_amd64_mingw"
+  requires_toolchains: "rust"
+  maintainers:
+    - "alitrack"
+
+repo:
+  github: "alitrack/duckdb_rds"
+  ref: "dd0b0b16e6aa2ef5b34569a6216b790a69708d27"
+  variegata: "dd0b0b16e6aa2ef5b34569a6216b790a69708d27"
+
+docs:
+  hello_world: |
+    SELECT * FROM read_rds('frame.rds');
+  extended_description: |
+    Read R `.rds` serialization files as SQL tables from DuckDB — no R or Python
+    runtime needed. The extension is a thin, native Rust bridge over rds2rust.
+
+    ```sql
+    LOAD 'rds.duckdb_extension';
+    -- a data frame as a table (INT/DOUBLE/BOOL/VARCHAR; R NA -> SQL NULL)
+    SELECT * FROM read_rds('frame.rds');
+    -- what kind of object is stored?
+    SELECT * FROM rds_info('lm.rds');            -- S3Object | lm
+    -- one named atomic vector (term, value)
+    SELECT * FROM rds_extract('lm.rds', 'coefficients');
+    -- nested named fields / S3 / matrices, with @ for stored attributes
+    SELECT * FROM rds_at('nested.rds', 'fit/coefficients');
+    SELECT * FROM rds_at('nested.rds', 'inner/mat/@dim');
+    SELECT * FROM rds_at('nested.rds', 'inner/mat');
+    -- write a DuckDB result set back to an .rds file
+    COPY (SELECT 1::INTEGER AS id, 2.5::DOUBLE AS score)
+    TO 'example.rds' (FORMAT RDS, NAMES 'id,score');
+    ```
+
+    **Functions**
+    - `read_rds(file)` — flat data frame (ints, doubles, logicals, strings, factor labels) as a table; R `NA` becomes `NULL`, `NaN` stays `NaN`.
+    - `rds_info(file)` — parser kind + R class for S3 objects and data frames.
+    - `rds_extract(file, field)` — a named atomic vector stored in an S3 object (e.g. an `lm` coefficient vector).
+    - `rds_at(file, path)` — slash-separated path through named list / S3 / data-frame fields, with `@` to read stored attributes; returns flat frames, basic vectors and 2-D atomic matrices (R column-major).
+    - `COPY ... TO file (FORMAT RDS, NAMES '...')` — export a single result frame to a new local `.rds` file.
+
+    **Build**: native Rust via the standard DuckDB extension build system (quack-rs C-API extension, `rds2rust` for the R serializer). No R or Python interpreter is executed at query time.
+
+    **Platforms**: Linux, macOS and Windows x86-64 and arm64. Built against the
+    1.5.x and 2.0.x C-API lines; the binary is stamped at the v1.5.6 floor
+    (the 1.5.x C-API slot region), so it loads on both the 1.5.x and 2.0.x
+    GA hosts and is cleanly rejected by older ones.
+
+    **Install**: `INSTALL rds FROM community;`

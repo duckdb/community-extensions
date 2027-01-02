@@ -1,0 +1,37 @@
+extension:
+  name: keyshred
+  description: "Read crypto-shredded Parquet files: per-subject decryption of personal data encrypted by KeyShred, with erased subjects reading as NULL."
+  version: 0.1.0
+  language: C++ & Rust
+  build: cmake
+  license: Apache-2.0
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_mingw"
+  requires_toolchains: "rust"
+  maintainers:
+    - Aleksey-Movchanyuk
+
+repo:
+  github: keyshred-io/keyshred-duckdb
+  ref: 9653e20f6f8fe1c43c606e2064efaff39e430f76
+
+docs:
+  hello_world: |
+    -- Without the extension, or without keys, encrypted columns are ciphertext.
+    -- With it, and access to the key store, they decrypt; every read states a purpose.
+    LOAD keyshred;
+    SET keyshred_purpose = 'support case 991';
+    SELECT * FROM 'customers.parquet';
+    -- Values of a forgotten customer read as NULL:
+    SELECT customer_id, keyshred_is_erased(email, customer_id, 'customers', 'email')
+    FROM read_parquet('customers.parquet');
+  extended_description: |
+    KeyShred encrypts personal data with a separate key for every data subject
+    and erases a person by destroying their key: every copy of their protected
+    fields, in Parquet files, snapshots and backups, becomes unreadable at once.
+    This extension reads files written by KeyShred (for example by its Python
+    package): `SELECT * FROM 'file.parquet'` and `read_keyshred()` decrypt the
+    encrypted columns for sessions that can obtain keys, writing each read to
+    KeyShred's audit log. Configure the key store, audit log and KMS with the
+    `keyshred_*` settings. Version 0.1.0 reads only. Early development: the
+    encryption format is a draft. See https://github.com/keyshred-io/keyshred-duckdb
+    and https://github.com/keyshred-io/keyshred.

@@ -1,0 +1,32 @@
+extension:
+  name: hdbscan
+  description: Density-based clustering of embedding vectors with HDBSCAN
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: Apache-2.0
+  maintainers:
+    - igor-suhorukov
+
+repo:
+  github: igor-suhorukov/duckdb-hdbscan
+  ref: c90bff6db2a8defbcc7f5549ab26c0e4efabaae7
+
+docs:
+  hello_world: |
+    -- Generate two groups of 10 points and count the points in each cluster.
+    SELECT label, count(*) AS points
+    FROM hdbscan(
+      'SELECT i AS id, [i % 2 * 10, i * 0.01]::FLOAT[] AS embedding FROM range(20) t(i)',
+      min_cluster_size => 3
+    )
+    GROUP BY label ORDER BY label;
+  extended_description: |
+    HDBSCAN groups vectors by density without requiring a fixed number of clusters.
+    Use the aggregate or table function to get each point's key, cluster label
+    and membership probability. A label of -1 marks noise. Set
+    `calculate_medoid` to true to identify a representative point in each cluster.
+
+    Native 64-bit builds include the Vulkan shaders. Automatic mode uses a
+    compatible discrete GPU for eligible workloads and the CPU otherwise.
+    Run `SELECT hdbscan_gpu_info();` to check the available Vulkan device.

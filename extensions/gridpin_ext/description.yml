@@ -1,7 +1,7 @@
 extension:
   name: gridpin_ext
-  description: Offline geocoding from a single country file — forward and reverse, no server, no network
-  version: 0.7.0
+  description: Geocode addresses inside DuckDB offline — forward and reverse geocoding from one country file, no server, no API key
+  version: 0.14.0
   language: Rust
   build: cargo
   license: Apache-2.0
@@ -13,13 +13,13 @@ extension:
 
 repo:
   github: gridpin/duckdb-gridpin
-  variegata: e9b748f9a9aee4549885dad9f6f8333e5b4196f6
-  ref: e9b748f9a9aee4549885dad9f6f8333e5b4196f6
+  variegata: 754c29cdb1ef61663d40c238ff9f528b074198f2
+  ref: 754c29cdb1ef61663d40c238ff9f528b074198f2
 
 docs:
   hello_world: |
     -- Country data files are free downloads: https://gridpin.dev
-    -- (the United States, Canada, Germany, France, Italy, Spain, Mexico, the Netherlands, Brazil and Serbia today; one file per country.)
+    -- (Australia, Austria, Belgium, Brazil, Canada, Czechia, Denmark, Finland, France, Germany, Italy, Mexico, the Netherlands, New Zealand, Norway, Poland, Portugal, Serbia, Spain, Switzerland and the United States today; one file per country.)
     LOAD gridpin_ext;
 
     -- Point the extension at a downloaded sheet. One sheet is loaded at a time.
@@ -37,10 +37,11 @@ docs:
            json_extract(gridpin_geocode(address), '$.lon') AS lon
     FROM customers;
   extended_description: |
-    GridPin resolves addresses to coordinates and back **entirely offline**: one
-    memory-mapped file per country, millisecond lookups on a single core, and typo
-    tolerance built into the index. There is no server to run, no database to import,
-    no API key and no per-request fee — the addresses you geocode never leave the machine.
+    GridPin geocodes addresses inside DuckDB **entirely offline**: `gridpin_geocode(address)` turns an address
+    string into coordinates, and `gridpin_reverse(lat, lon)` turns coordinates into the nearest street address. The
+    engine is written in Rust: it reads one memory-mapped file per country from disk, answers in milliseconds on a
+    single core and tolerates typos. There is no server to run, no database to import, no API key and no per-request
+    fee — the addresses you geocode never leave the machine.
 
     ### Functions
 
@@ -61,14 +62,12 @@ docs:
 
     ### Data files
 
-    Country sheets are published as free downloads at
-    [gridpin.dev](https://gridpin.dev) and in the [releases of the main
-    repository](https://github.com/gridpin/gridpin/releases). Each sheet carries its own
-    source licence (France comes from the national BAN registry under Licence Ouverte;
-    Italy, the Netherlands, Serbia, Germany, Spain and Brazil are built from Overture,
-    with OpenAddresses, CartoCiudad and IBGE CNEFE sources where the country publishes
-    them). Germany covers 15 of 16 Länder (Bavaria is not covered). The engine itself is
-    Apache-2.0 and lives at [gridpin/gridpin](https://github.com/gridpin/gridpin); this
+    Country sheets are free downloads at [gridpin.dev](https://gridpin.dev/docs#delivery) and in the [releases of
+    the main repository](https://github.com/gridpin/gridpin/releases): Australia, Austria, Belgium, Brazil, Canada, Czechia, Denmark, Finland, France, Germany, Italy, Mexico, the Netherlands, New Zealand, Norway, Poland, Portugal, Serbia, Spain, Switzerland and the United States.
+    The sheets are built from Overture Maps addresses and national open address registers; each carries its own
+    source licence, listed in [ATTRIBUTIONS.md](https://github.com/gridpin/gridpin/blob/main/ATTRIBUTIONS.md). What
+    each country covers and where it is thin is on its page under [gridpin.dev/guides](https://gridpin.dev/guides).
+    The engine itself is Apache-2.0 and lives at [gridpin/gridpin](https://github.com/gridpin/gridpin); this
     repository holds the extension crate only.
 
     ### Licences

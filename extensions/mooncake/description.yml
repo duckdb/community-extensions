@@ -1,7 +1,7 @@
 extension:
   name: mooncake
   description: Read Iceberg tables written by moonlink in real time
-  version: 0.0.1
+  version: 0.0.2
   language: C++
   build: cmake
   license: MIT
@@ -12,7 +12,7 @@ extension:
 
 repo:
   github: Mooncake-Labs/duckdb_mooncake
-  ref: bd9e5f3ade4ae41d5d13d9cfd4b37b09b39996ab
+  ref: 37baf2f7a6869f82bd7d0df70d3a299916971fd5
 
 docs:
   hello_world: |

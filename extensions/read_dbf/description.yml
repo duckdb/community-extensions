@@ -10,7 +10,8 @@ extension:
 
 repo:
   github: tocharan/duckdb-dbf
-  ref: 5751c39c435f38e1d25a514c8ffb9861759a3c91
+  ref: edf32f235e9c69b673e6c33907977f7a716ad879
+  variegata: 5751c39c435f38e1d25a514c8ffb9861759a3c91
 
 docs:
   hello_world: |

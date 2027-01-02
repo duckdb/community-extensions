@@ -1,0 +1,59 @@
+extension:
+  name: ngram
+  description: "Stream Google Books Ngrams (v3/v2/v1/total_counts), static 2-column frequency lists (Web 1T style), Google Books Syntactic Ngrams, and GDELT TV/ASR-OCR trigrams as typed DuckDB tables. Zero external dependencies; not affiliated with Google or GDELT."
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  maintainers:
+    - mgbilby
+
+repo:
+  github: mgbilby/duckdb-ngrams
+  ref: 847d6c5af7dbb8475c9453a05ffb48db0e4a4aff
+
+docs:
+  hello_world: |
+    -- 1. Universal POS-tag splitting, normalization, and syntactic token extraction
+    SELECT ngram_token('analysis_NOUN');             -- analysis
+    SELECT ngram_pos('analysis_NOUN');               -- NOUN
+    SELECT ngram_order('in_ADP the_DET dark_NOUN');  -- 3
+    SELECT ngram_normalize('Analysis_NOUN');         -- analysis
+    SELECT syn_tokens('in/IN/ROOT/0 a/b/NN/pobj/1'); -- in a/b
+
+    -- 2. Stream Google Books Ngrams v3 wide TSV rows (.gz/.zst, globs, or httpfs URLs)
+    SELECT ngram, token, pos_tag, year, match_count, volume_count
+    FROM ngrams('1-00000-of-00024.gz', max_records := 1000);
+
+    -- 3. Stream static 2-column frequency lists (Web 1T style)
+    SELECT token, match_count FROM ngrams('web1t.tsv.gz', format := 'counts');
+
+    -- 4. Stream Google Books Syntactic Ngrams (dependency trees)
+    SELECT head_word, tokens, pos_tags, dep_labels, year, count
+    FROM syntactic_ngrams('verbargs.gz', max_records := 1000);
+
+    -- 5. Stream GDELT TV-NGRAM / ASR-OCR trigram files
+    SELECT source, offset_sec, ngram, count, raw_date
+    FROM gdelt_ngrams('IRINN_20260528_000000.ngrams.en.txt');
+
+    -- 6. Lateral parsing for raw lines already inside a table column
+    SELECT l.token, l.year, l.match_count
+    FROM raw_lines r, ngrams_line(r.line) l;
+
+  extended_description: |
+    Streaming, dependency-free C++17 DuckDB Community Extension for querying
+    Google Books Ngrams (v3 `20200217` wide rows, v2 `20120701`, v1 `20090715`,
+    and `total_counts`), static 2-column frequency lists (e.g. Web 1T), Google
+    Books Syntactic Ngrams, and GDELT TV-NGRAM / ASR-OCR trigram files directly
+    as typed relational tables in constant O(1) memory. Supports `.gz`/`.zst`
+    auto-detection, globs, `httpfs` URLs, projection pushdown, and
+    `max_records := N`.
+
+    ### Not affiliated with Google or GDELT
+    `duckdb-ngrams` is an independent open-source project making zero network
+    requests. It reads bulk dumps you obtain yourself.
+
+    ### Functions
+    - **Table readers:** `ngrams(path [, max_records := N, format := 'auto'|'v3'|'v2'|'v1'|'counts'])` (8 cols), `ngram_totals(path [, max_records := N])` (4 cols), `syntactic_ngrams(path [, max_records := N])` (8 cols), `gdelt_ngrams(path [, max_records := N])` (6 cols)
+    - **Lateral twins:** `ngrams_line(line)` (8 cols), `syntactic_ngrams_line(line)` (8 cols), `gdelt_ngrams_line(line)` (6 cols)
+    - **Scalars:** `ngram_token`, `ngram_pos`, `ngram_order`, `ngram_normalize`, `syn_tokens`
