@@ -1,0 +1,43 @@
+extension:
+  name: image_metadata
+  description: Read what picture files say about themselves - size, camera, date, place, keywords, and whether they are marked as made or edited with AI
+  version: 0.1.0
+  language: Rust
+  build: cargo
+  license: MIT
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_mingw;windows_amd64_rtools;linux_amd64_musl"
+  requires_toolchains: "rust;python3"
+  maintainers:
+    - alexadams6ix
+
+repo:
+  github: alexadams6ix/duckdb-image-metadata
+  ref: 8ccd6cfc1fbc46418214338acd7c7557527c3637
+
+docs:
+  hello_world: |
+    SELECT filename, width, height, camera_model, taken_at
+    FROM read_image_metadata('photos/**/*.jpg');
+
+    -- Which uploads still say where they were taken?
+    SELECT filename, latitude, longitude
+    FROM read_image_metadata('uploads/*')
+    WHERE latitude IS NOT NULL;
+
+    -- Which pictures are marked as AI, and by what?
+    SELECT ai_origin, ai_evidence, count(*)
+    FROM read_image_metadata('shop/**/*')
+    WHERE format IS NOT NULL
+    GROUP BY ALL;
+  extended_description: |
+    `image_metadata` reads the notes inside JPEG, PNG, WebP, HEIC, AVIF and TIFF files, and the size of GIF files. It never decodes pixels and fetches only the parts of a file that hold the notes, which also makes it quick on `https://` and `s3://` files with `httpfs`.
+
+    - `read_image_metadata(path)` returns one row for each file. `path` is a file, a pattern, or a list of them.
+    - `image_metadata(data)` returns the same columns but the file name as a `STRUCT` for a picture in a `BLOB` column.
+    - `image_ai_origin(data)` returns only the AI mark of a `BLOB`: `'generated'`, `'edited'` or `NULL`.
+
+    There are columns for format, width, height, orientation, time, camera, lens, focal length, aperture, exposure time, ISO, position, software, title, description, creator, copyright and keywords, taken from EXIF, XMP and PNG text.
+
+    `ai_origin` comes from Content Credentials (C2PA), the IPTC digital source type, the settings that Stable Diffusion programs and ComfyUI write, or the label of the Chinese standard GB 45438-2025. `ai_evidence` says which one. A mark is what the writer of the file claims: the extension does not check the signature of Content Credentials, and `NULL` does not mean that a person made the picture, because many programs write no mark and most websites remove it.
+
+    The extension is made by [Imagera](https://imagera.ai), an AI image and video studio. It needs no account and sends nothing anywhere.
