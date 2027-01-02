@@ -1,8 +1,8 @@
-# PDF 0.11.0: tables on tilted and sideways scans, form filling, PDF/A checks, redaction that removes only the text, and written files with normal permissions.
+# PDF 0.12.0: photos and scans of invoices row by row, documents and barcodes through Apple Vision, pictures to PDF, local vision models.
 extension:
   name: pdf
   description: Read, OCR (Tesseract or Apple Vision), inspect, transform, and write PDFs in SQL
-  version: 0.11.0
+  version: 0.12.0
   language: C++
   build: cmake
   license: GPL-2.0-or-later
@@ -18,7 +18,7 @@ extension:
 
 repo:
   github: asubbarao/duckdb-pdf
-  ref: 89a4d76fc98ef05ad6cc2ee2e692c0625b27b715
+  ref: 6e90e0a8a4a5d0744ffa60b3b9a2986bcf47de7a
 
 docs:
   hello_world: |
@@ -44,11 +44,27 @@ docs:
     TO 'findings.pdf' (FORMAT pdf, TITLE 'Findings', FOOTER 'page {page}');
 
   extended_description: |
-    **Everything PDF, in SQL** — Poppler, Tesseract (OCR), qpdf, and libharu,
+    **Everything PDF, in SQL** — Poppler, Tesseract (OCR) and qpdf,
     statically linked; Apple Vision on macOS. Paths or globs; no external tools
     at runtime for core ops. Full docs and recipes:
-    [API reference](https://github.com/asubbarao/duckdb-pdf/blob/89a4d76fc98ef05ad6cc2ee2e692c0625b27b715/README.md) and
-    [cookbook](https://github.com/asubbarao/duckdb-pdf/blob/89a4d76fc98ef05ad6cc2ee2e692c0625b27b715/COOKBOOK.md).
+    [API reference](https://github.com/asubbarao/duckdb-pdf/blob/6e90e0a8a4a5d0744ffa60b3b9a2986bcf47de7a/README.md) and
+    [cookbook](https://github.com/asubbarao/duckdb-pdf/blob/6e90e0a8a4a5d0744ffa60b3b9a2986bcf47de7a/COOKBOOK.md).
+
+    **New in 0.12.0** — `read_pdf(file, ocr := true)` needs no other option: the best
+    engine reads (Apple Vision on a Mac, Tesseract elsewhere). Parts that are hard to
+    read, such as small print or a note askew, are read again several ways and put
+    together word by word; `ocr_unsure` says how much of the text may be wrong,
+    `ocr_unread` how much was not read. Russian needs no `ocr_language`, and a page in
+    another script names the model it lacks. A photo of a page is flattened before it is
+    read, and a table drawn on a scan comes row by row. Apple Vision gives more:
+    `image_document` reads a page with its tables, lists, amounts and dates (macOS 26),
+    `image_barcodes` says what a code holds (GTIN, batch and expiry of a medicine, IBAN
+    and amount of a bill), and `image_objects`, `image_embedding` and `image_straighten`
+    look at pictures. `image_quality` tells on every platform whether a picture can be
+    read. `write_pdf` makes a PDF from pictures. `ocr_endpoint` sends the pages you
+    choose to a vision model on your own machine. `pdf_objects` shows what each save
+    changed in a signed file. The fonts built in are free ones (`pdf_licenses()`); 82
+    rare signs that `write_pdf` printed before are an error now, which names them.
 
     **New in 0.11.0** — `pdf_fill_form` fills form fields, `pdf_check` lists what
     breaks PDF/A, `COPY … (FORMAT pdf, LAYOUT 'table')` typesets a query result,
@@ -72,8 +88,8 @@ docs:
     **API (0.9.0)** — a small set of functions replaced the earlier separate entry
     points. `read_pdf_elements` and `pdf_to_text` still work; the other old names
     are gone. See the
-    [migration table](https://github.com/asubbarao/duckdb-pdf/blob/89a4d76fc98ef05ad6cc2ee2e692c0625b27b715/README.md#migration).
-    This source targets DuckDB 2.0.0.
+    [migration table](https://github.com/asubbarao/duckdb-pdf/blob/6e90e0a8a4a5d0744ffa60b3b9a2986bcf47de7a/README.md#migration).
+    This source targets DuckDB 2.0.0 and 2.0.1.
 
     **Discover functions** — `duckdb_functions()` exposes parameter names,
     descriptions and examples. Scalar options use validated STRUCT fields.
