@@ -1,0 +1,37 @@
+extension:
+  name: mossflux
+  description: Exact molecular search in SQL - SMARTS substructure, Tanimoto similarity, exact structure and molecular formula over SMILES columns
+  version: 0.1.0
+  language: Rust
+  build: cargo
+  license: MIT OR Apache-2.0
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_rtools;windows_amd64_mingw;linux_amd64_musl"
+  requires_toolchains: "rust;python3"
+  maintainers:
+    - zhom
+
+repo:
+  github: loruorg/mossflux-duckdb
+  ref: 51c2e7a04b2badb21d3369624595fcc7576af9d7
+
+docs:
+  hello_world: |
+    SELECT name
+    FROM (VALUES
+      ('aspirin', 'CC(=O)Oc1ccccc1C(=O)O'),
+      ('caffeine', 'CN1C=NC2=C1C(=O)N(C(=O)N2C)C')) t(name, smiles)
+    WHERE mossflux_substructure(smiles, 'C(=O)[OH]');
+  extended_description: |
+    Search molecules that are stored as SMILES text, in any DuckDB table or file:
+
+    - `mossflux_substructure(smiles, smarts)`: true when the molecule contains the SMARTS pattern
+    - `mossflux_similarity(smiles, query)`: Tanimoto similarity over 2048-bit ECFP4-style fingerprints
+    - `mossflux_same(smiles, query)`: true when both SMILES are the same molecule
+    - `mossflux_formula_matches(smiles, pattern)`: formula patterns such as `C9H8O4`, `C6H6O2-4` or `C6H4X2`
+    - `mossflux_formula(smiles)` and `mossflux_weight(smiles)`
+
+    A SMILES that does not parse gives NULL. A query that does not parse stops the statement.
+
+    The engine is [mossflux](https://mossflux.com), written in Rust. Its fingerprint is its own, so the similarity
+    scores differ from those of other toolkits. Source and examples:
+    [loruorg/mossflux-duckdb](https://github.com/loruorg/mossflux-duckdb).
