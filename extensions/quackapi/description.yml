@@ -21,7 +21,7 @@ extension:
 repo:
   github: asubbarao/quackapi
   # The release commit on main. Never a branch.
-  ref: 32bba5bb46ff04b7282044785801737225b95e25
+  ref: d8dbea689c925ffe2e3c70b389e0fc4c54c00f1e
   # Preserve the community registry's pre-2.0 compatibility build.
   variegata: 9da900bcaa1da48b64dbcab5cc3470c849b851a0
 
