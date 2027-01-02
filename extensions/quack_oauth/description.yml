@@ -1,7 +1,7 @@
 extension:
   name: quack_oauth
-  description: Extensions providing OAuth and OpenID primitives for authentication and authorization for the DuckDB quack server.
-  version: 2026.10.21
+  description: OAuth 2.1 / OIDC authentication and SQL-table RBAC/ABAC authorization for DuckDB Quack.
+  version: 2026.12.25
   language: C++
   build: cmake
   excluded_platforms: "windows_amd64_rtools;windows_amd64_mingw;wasm_mvp;wasm_eh;wasm_threads;"
@@ -11,7 +11,5 @@ extension:
     - jrosskopf
 repo:
   github: DataZooDE/quack-oauth
-  ref: 0714cb05413ac40161d1b9ec641b4fb6b974a4ea
-  # ref builds against DuckDB 2.0, variegata against v1.5.6; one commit
-  # serves both (and v1.4.5 via the ref fallback).
-  variegata: 0714cb05413ac40161d1b9ec641b4fb6b974a4ea
+  ref: 584526ac7feb828e8fbb700299a4467a2b4dadc7
+  variegata: 584526ac7feb828e8fbb700299a4467a2b4dadc7

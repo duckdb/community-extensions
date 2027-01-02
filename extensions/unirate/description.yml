@@ -1,0 +1,39 @@
+extension:
+  name: unirate
+  description: Currency minor units, money rounding, EU VAT rates and UniRate exchange-rate CSV URLs in SQL
+  version: 1.0.0
+  language: C++
+  build: cmake
+  license: MIT
+  maintainers:
+    - rob-unirateapi
+
+repo:
+  github: UniRate-API/duckdb-unirate
+  ref: 57c29f21321c64c12651e61bb5630420e0ce6761
+
+docs:
+  hello_world: |
+    -- Decimal places and rounding per currency
+    SELECT unirate_minor_units('JPY') AS jpy_dp,
+           unirate_round_money(1234.5678, 'JPY') AS jpy,
+           unirate_round_money(1.23456, 'BHD') AS bhd;
+
+    -- Standard VAT rate of an EU country (snapshot), NULL elsewhere
+    SELECT unirate_vat_rate('DE') AS de_vat, unirate_vat_rate('US') AS us_vat;
+
+    -- Load live exchange rates with read_csv (free API key from unirateapi.com)
+    SET VARIABLE rates_url = unirate_rates_url('USD', getenv('UNIRATE_API_KEY'));
+    CREATE TABLE rates AS SELECT currency, rate FROM read_csv(getvariable('rates_url'));
+    SELECT unirate_convert(100, rate, currency) AS converted, currency
+    FROM rates WHERE currency IN ('EUR', 'JPY', 'KWD');
+  extended_description: |
+    The `unirate` extension adds small, dependency-free helpers for working with money in more than one currency:
+
+    - `unirate_minor_units(code)`: decimal places of a currency (JPY 0, USD 2, KWD 3), from Unicode CLDR.
+    - `unirate_round_money(amount, code)` and `unirate_convert(amount, rate, to_code)`: round to the right precision.
+    - `unirate_vat_rate(country)`: standard VAT rate of EU countries (plus UK and Northern Ireland), snapshot of 2026-01-22.
+    - `unirate_rates_url(base, api_key)`: the CSV URL of the latest rates for a base currency, so `read_csv` can load them over `httpfs`.
+
+    Exchange rates come from the [UniRate API](https://unirateapi.com), which has a free plan. The extension itself makes
+    no network calls. Source and more examples: [github.com/UniRate-API/duckdb-unirate](https://github.com/UniRate-API/duckdb-unirate).

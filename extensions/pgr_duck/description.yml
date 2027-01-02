@@ -1,0 +1,49 @@
+extension:
+  name: pgr_duck
+  description: pgRouting's graph algorithms in DuckDB, built from pgRouting's own C++ sources (unofficial port)
+  version: 0.6.0
+  language: C++
+  build: cmake
+  license: GPL-2.0-or-later
+  # Same vcpkg commit as this repository's own distribution workflow (duckdb-spatial's pin).
+  vcpkg_commit: 84bab45d415d22042bd0b9081aea57f362da3f35
+  # DuckDB-Wasm dropped the mvp bundle with v2.0.
+  excluded_platforms: "wasm_mvp"
+  maintainers:
+    - sanak
+
+repo:
+  github: sanak/pgr_duck
+  # v0.6.0 (DuckDB v2.0.1)
+  ref: d6b6187abe56936a61a4abf9834a264fc7753d33
+
+docs:
+  hello_world: |
+    INSTALL pgr_duck FROM community;
+    LOAD pgr_duck;
+
+    CREATE TABLE edges (id BIGINT, source BIGINT, target BIGINT, cost DOUBLE, reverse_cost DOUBLE);
+    INSERT INTO edges VALUES (1, 5, 6, 1, 1), (2, 6, 10, -1, 1), (3, 6, 7, 1, 1), (4, 10, 7, 1, -1);
+
+    -- pgRouting's own SQL API, with the pgr_ names unchanged.
+    SELECT * FROM pgr_dijkstra(
+      'SELECT id, source, target, cost, reverse_cost FROM edges', 5, 7);
+
+    SELECT pgr_version();
+  extended_description: |
+    An unofficial port of pgRouting to DuckDB. pgRouting's own C++ sources are compiled
+    unmodified, and only their PostgreSQL-specific layers are replaced. Function names,
+    parameters and result columns are pgRouting's, so a pgRouting query runs unchanged.
+
+    Parameters with a default can be passed positionally, as in pgRouting, or by name
+    (`directed := false`). The order in which the inner query's rows reach the algorithm is not
+    fixed, so an equal-cost tie may resolve to a different, equally optimal, route between runs.
+
+    In DuckDB-Wasm the heap is capped at 4 GB by wasm32 and at roughly 1–2 GB by browsers, which
+    is on the order of 1–2M edges; exceeding it raises an out-of-memory error.
+
+    Unofficial: this extension is not affiliated with, endorsed by or sponsored by the pgRouting
+    project or the Open Source Geospatial Foundation. pgRouting is a trademark of its owners,
+    DuckDB is a trademark of the DuckDB Foundation. Licensed GPL-2.0-or-later, because
+    pgRouting's GPL-2.0-or-later code is statically linked. A browser Playground is at
+    https://sanak.github.io/pgr_duck/.

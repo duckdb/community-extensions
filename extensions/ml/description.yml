@@ -1,39 +1,35 @@
 extension:
   name: ml
-  description: "Lightweight, columnar-native ML for DuckDB — train + inference, 34 algorithms, zero Python deps"
-  version: 0.2.0
+  description: "Lightweight, columnar-native ML for DuckDB — train + inference, 35 algorithm identifiers + Mendelian Randomization suite, zero Python deps"
+  version: 0.4.0
   language: Rust
   build: cargo
   license: MIT
   requires_toolchains: rust
   maintainers:
     - alitrack
-  excluded_platforms: "wasm_eh;wasm_mvp;wasm_threads;windows_amd64_mingw;windows_amd64_rtools"
+  excluded_platforms: "linux_arm64;wasm_eh;wasm_mvp;wasm_threads;windows_amd64_mingw;windows_amd64_rtools"
 
 repo:
   github: alitrack/duckdb-ml
-  ref: fd705cb580e15e4087e72db9587b3ec7d5748fe0
-  ref_next: fd705cb580e15e4087e72db9587b3ec7d5748fe0
+  ref: f5c49ec371cd28780c163037339bf664429f957c
 
 docs:
   hello_world: |
-    -- Train linear regression
     SELECT * FROM ml_train('my_model', 'linear_regression',
-      '[[1.0],[2.0],[3.0]]', '[[10.0],[20.0],[30.0]]', '{}');
-
-    -- Predict
-    SELECT ml_predict('my_model', 2.5);
+      '[10,20,30]', '[[1],[2],[3]]', '{}');
+    SELECT prediction FROM ml_predict('my_model', '[2.5]');
 
   extended_description: |
     ## ML — Machine Learning for DuckDB
 
-    Pure Rust ML extension. 34 algorithms, zero Python dependencies.
+    Pure Rust ML extension. 35 algorithm identifiers + Mendelian Randomization suite + graph tools, zero Python dependencies.
 
-    **Algorithms (34):**
+    **Algorithms (35):**
     - Regression: linear_regression, ridge_regression, lasso_regression, elastic_net, robust (Huber), polynomial_regression
     - Generalized Linear: logistic_regression, multilogistic, ordinal
     - Survival: cox, kaplan_meier
-    - Trees: decision_tree, random_forest, rf_classifier, adaboost
+    - Trees: decision_tree, tree_classifier, random_forest, rf_classifier, adaboost
     - Gradient Boosting: xgboost_regression, xgboost_binary (multi-class softmax), xgboost_regressor, xgboost_classifier
     - Neural: mlp_regressor
     - Distance: knn_regressor, knn_classifier
@@ -41,6 +37,14 @@ docs:
     - Kernel: svm, svr
     - Clustering: kmeans, fuzzy_cmeans, dbscan, agglomerative
     - Dim Reduction: pca, lda, tsne
-    - External: onnx, arima
+    - Forecasting: arima
+    - Optional custom build: onnx
+    - Mendelian Randomization: ml_iv_2sls, ml_ivw, ml_mr_egger, ml_weighted_median,
+      ml_mr_presso, ml_cochran_q, ml_steiger, ml_radial_mr (validated against R
+      TwoSampleMR; beta/SE bit-identical on shared data)
+    - Graph: ml_leiden (community detection)
+
+    Supported models can be saved and scored in a new session. Use ml_resample
+    for independent rows and ml_tune for model selection on shared folds.
 
     **Install:** `INSTALL ml FROM community;`

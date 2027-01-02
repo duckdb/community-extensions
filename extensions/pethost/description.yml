@@ -1,0 +1,34 @@
+extension:
+  name: pethost
+  description: Read HTTP requests and container logs from Pethost projects
+  version: 0.1.0
+  language: Rust
+  build: cargo
+  license: MIT
+  maintainers:
+    - sadfun
+  requires_toolchains: "rust;python3"
+  excluded_platforms: "linux_amd64_musl;linux_arm64_musl;windows_amd64;windows_arm64;windows_amd64_mingw;windows_amd64_rtools;wasm_mvp;wasm_eh;wasm_threads"
+
+repo:
+  github: pethost-dev/duckdb-pethost
+  ref: 9d484853340148aee634f4d0128d2dc6d114f67f
+
+docs:
+  hello_world: |
+    -- Set PETHOST_TOKEN before starting DuckDB. Replace shop with your project ID.
+    SELECT date_trunc('minute', finish_time) AS minute, service,
+           count(*) AS errors, count(DISTINCT path_pattern) AS paths
+    FROM read_pethost_requests('shop', last_seconds := 3600, status_code := 502)
+    GROUP BY ALL
+    ORDER BY errors DESC, minute, service;
+  extended_description: |
+    `read_pethost_requests` reads one row per request from the
+    [Pethost HTTP traffic API](https://pethost.dev/docs/api/#QueryHttpTraffic).
+    The example asks the server for 502 responses only and counts how many
+    path patterns each service affected per minute.
+
+    Use `read_pethost_logs('shop', last_seconds := 3600)` to check the same
+    service's output around a spike. Both functions follow pagination and
+    accept a `workspace` argument. The extension only reads data, but the
+    API token can also change projects in the workspaces it can access.

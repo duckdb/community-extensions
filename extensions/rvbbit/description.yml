@@ -1,0 +1,54 @@
+extension:
+  name: rvbbit
+  description: Semantic SQL for decisions, lazy decision trees, embeddings, and MCP tools
+  version: 0.1.0
+  language: C++
+  build: cmake
+  license: MIT
+  maintainers:
+    - ryrobes
+  # wasm cannot link this extension's libcurl client. windows_amd64_mingw is not the claimed Windows build.
+  excluded_platforms: "wasm_mvp;wasm_eh;wasm_threads;windows_amd64_mingw"
+  # osx_amd64 is opt-in in the v2.0-cyanoptera distribution matrix. The other claimed platforms are default.
+  opt_in_platforms: "osx_amd64"
+
+repo:
+  github: ryrobes/rvbbitduck
+  ref: 1b86326e97c112dd43283fe099d6dd50369755f6
+
+docs:
+  hello_world: |
+    LOAD rvbbit;
+    SELECT rvbbit.version();
+
+    -- Answers locally. No OpenRouter key and no network.
+    SET rvbbit_transport = 'mock';
+    SELECT rvbbit.truth('please cancel the appointment', 'the customer wants to cancel');
+
+    -- A live call needs a key before you start DuckDB:
+    --   export OPENROUTER_API_KEY=sk-or-...
+    -- or, inside the session:
+    --   CREATE SECRET (TYPE openrouter, KEY 'sk-or-...');
+  extended_description: |
+    `rvbbit` is semantic SQL for DuckDB 2.0.1. Decisions, a lazy decision tree, text operators,
+    embeddings, and Model Context Protocol tools are ordinary functions in the `rvbbit` schema.
+
+    Live model calls use OpenRouter through this extension's libcurl client (`curl[ssl,http2]`).
+    `LOAD rvbbit` does not open a network connection and does not autoload. `SET rvbbit_transport = 'mock'`
+    answers from a local fixture, which is what the example above uses.
+
+    MCP talks to a server you attach with a `rvbbit_mcp` secret. HTTP and legacy SSE MCP work on
+    Linux, macOS, and Windows. stdio MCP is POSIX-only and requires an absolute path in
+    `rvbbit_mcp_allowed_commands`. On Windows, stdio raises and says to use http or sse.
+    WASM builds are not published: the HTTP client is libcurl, and the emscripten build has no transport.
+
+    `rvbbit.explain_cost` plans a query and estimates calls without running it. Constant arguments
+    probe the judgment cache. Other calls use ledger hit rate, tokens, and cost. Cost is NULL when
+    the ledger has no price for that model. MCP calls are counted and not priced.
+    `ESTIMATE` and `EXPLAIN RVBBIT` are the grammar forms.
+
+    A connection failure or a non-retryable 4xx raises. After retries, `truth`, `choose`, and
+    `decide` return NULL. That NULL is not false and not a fallback label.
+
+    Grammar words such as `MEANS`, `FROM MCP`, and `ESTIMATE` stay off until
+    `SET active_grammar_extensions = ['rvbbit']`.

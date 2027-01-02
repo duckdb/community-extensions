@@ -1,0 +1,35 @@
+extension:
+  name: wow_db2
+  description: Read World of Warcraft DB2 (WDC5) client database files, typed with WoWDBDefs definitions
+  version: 0.1.0
+  language: Rust
+  build: cargo
+  license: MIT
+  excluded_platforms: "linux_amd64_musl"
+  requires_toolchains: "rust;python3"
+  maintainers:
+    - tjagithub
+
+repo:
+  github: tjagithub/duckdb-wow-db2
+  ref: 36fcae9aca90acc73b1ffa6974ca0dd52980c4c8
+
+docs:
+  hello_world: |
+    INSTALL wow_db2 FROM community;
+    LOAD wow_db2;
+
+    -- Typed columns from a WoWDBDefs definitions directory (or a single .dbd file)
+    SELECT * FROM read_db2('GlobalStrings.db2', dbd := 'WoWDBDefs/definitions/');
+
+    -- Set the definitions once, then query .db2 files by path
+    SET db2_definitions = 'WoWDBDefs/definitions/';
+    SELECT BaseTag, TagText_lang FROM 'GlobalStrings.db2' WHERE Flags & 1;
+
+  extended_description: |
+    Reads World of Warcraft `.db2` client database files (WDC5) as tables. Column names and
+    types come from [WoWDBDefs](https://github.com/wowdev/WoWDBDefs) `.dbd` definitions,
+    matched by the file's layout hash; without one, columns are `id`, `field_N` and `relation`.
+
+    Sections encrypted with a TACT key the extractor did not have are zero-filled on disk and
+    skipped, so their rows are missing.

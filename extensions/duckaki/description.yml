@@ -1,0 +1,39 @@
+extension:
+  name: duckaki
+  description: Query Chinese A-share daily OHLCV data and stock lists from Eastmoney in SQL
+  version: 0.2.0
+  language: Rust
+  build: cargo
+  license: Apache-2.0
+  maintainers:
+    - blizhan
+  requires_toolchains: "rust;python3"
+  excluded_platforms: "linux_amd64_musl;linux_arm64_musl;windows_amd64;windows_arm64;windows_amd64_mingw;windows_amd64_rtools;wasm_mvp;wasm_eh;wasm_threads"
+  opt_in_platforms: "osx_amd64"
+
+repo:
+  github: chorust/DuckAki
+  ref: 811dd6d38f980b17acdc93bdeb4eccf186e7e3e2
+  variegata: 811dd6d38f980b17acdc93bdeb4eccf186e7e3e2
+
+docs:
+  hello_world: |
+    LOAD duckaki;
+    SELECT dataset, function_name, source
+    FROM aki_datasets()
+    ORDER BY dataset;
+  extended_description: |
+    DuckAki provides three SQL table functions for discovering datasets,
+    fetching daily prices and volume, and listing stock symbols across the
+    Shanghai, Shenzhen, and Beijing exchanges. Daily prices support unadjusted,
+    forward-adjusted, and backward-adjusted values.
+
+    `aki_datasets()` lists the available datasets offline. The two data functions
+    require `source='eastmoney'` and fetch directly over HTTPS during execution.
+    They respect DuckDB's `enable_external_access` setting. A daily query covers
+    up to 366 calendar days, and the stock list is a snapshot of the provider's
+    catalog. Stock volume is returned in shares.
+
+    The extension runs without a Python service or API key. See the
+    [English README](https://github.com/chorust/DuckAki/blob/master/README.en.md)
+    for SQL examples and data source details.

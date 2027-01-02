@@ -1,6 +1,6 @@
 extension:
   name: anofox_visualization
-  version: 2026.10.30
+  version: 2026.12.30
   description: Render charts and dashboards straight from SQL — the ggplot-rs grammar of graphics, emitted as SVG.
   language: C++
   build: cmake
@@ -11,8 +11,8 @@ extension:
   requires_toolchains: rust
 repo:
   github: DataZooDE/anofox-visualization
-  ref: 59835096d73be34eb0ffece6eaa8a9c9857865e3
-  variegata: 59835096d73be34eb0ffece6eaa8a9c9857865e3
+  ref: 21278e0c9d486e96924563696dc7e5ba26030e8f
+  variegata: 21278e0c9d486e96924563696dc7e5ba26030e8f
 docs:
   hello_world: |
     -- One scalar plus convenience macros. Pass columns; get an SVG per group.
