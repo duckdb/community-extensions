@@ -1,7 +1,7 @@
 extension:
   name: mlpack
   description: Connecting duckdb to the mlpack C++ machine learning library 
-  version: 0.0.7
+  version: 0.0.8
   language: C++
   build: cmake
   license: MIT
@@ -13,8 +13,8 @@ extension:
 repo:
   github: eddelbuettel/duckdb-mlpack
   andium: 8437d78423e3cfc65f9226606908b301c2314710
-  ref: ed1891ddf415491a2c0c24009d7a7b9aed32bead
-
+  ref: f3ec7c25b1c8f093c4faf9dd6c6e455f2219e735
+  
 docs:
   hello_world: |
     -- Perform adaBoost (using weak learner 'Perceptron' by default)
